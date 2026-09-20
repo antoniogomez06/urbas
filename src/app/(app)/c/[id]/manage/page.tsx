@@ -3,8 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { Alert } from "@/components/Alert";
+import { Euro, Moon } from "lucide-react";
+import { CourtCover } from "@/components/CourtCover";
+import { SportSelect } from "@/components/SportSelect";
 import { btn, btnDanger, btnSecondary, card, h2, input, label } from "@/components/ui";
 import {
+  addQuietHours,
+  deleteQuietHours,
+  setCommunityFee,
   cancelReservation,
   createBlock,
   deleteBlock,
@@ -24,7 +30,8 @@ export const metadata: Metadata = { title: "Gestión de comunidad · Urbas" };
 interface Court {
   id: string;
   name: string;
-  sport: string | null;
+  sport: string;
+  image_path: string | null;
   description: string | null;
   open_time: string;
   close_time: string;
@@ -40,8 +47,8 @@ function CourtFields({ court }: { court?: Court }) {
         <input name="name" required maxLength={60} defaultValue={court?.name} className={input} />
       </div>
       <div>
-        <label className={label}>Deporte</label>
-        <input name="sport" maxLength={40} defaultValue={court?.sport ?? ""} placeholder="Pádel, tenis…" className={input} />
+        <label className={label}>Tipo de pista / espacio</label>
+        <SportSelect defaultValue={court?.sport ?? "padel"} />
       </div>
       <div>
         <label className={label}>Apertura</label>
@@ -58,6 +65,20 @@ function CourtFields({ court }: { court?: Court }) {
       <div>
         <label className={label}>Descripción</label>
         <input name="description" maxLength={300} defaultValue={court?.description ?? ""} className={input} />
+      </div>
+      <div className="sm:col-span-2">
+        <label className={label}>Foto (JPG, PNG o WebP, máx. 3 MB)</label>
+        <input
+          type="file"
+          name="image"
+          accept="image/jpeg,image/png,image/webp"
+          className={`${input} file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1 file:text-sm file:font-medium file:text-indigo-700`}
+        />
+        {court?.image_path && (
+          <label className="mt-2 flex items-center gap-2 text-xs text-slate-500">
+            <input type="checkbox" name="remove_image" /> Quitar la foto actual
+          </label>
+        )}
       </div>
     </div>
   );
@@ -88,12 +109,12 @@ export default async function ManagePage({
   const tz = community.timezone;
   const nowIso = new Date().toISOString();
 
-  const [{ data: joinCode }, { data: courts }, { data: members }, { data: reservations }, { data: blocks }] =
+  const [{ data: joinCode }, { data: courts }, { data: members }, { data: reservations }, { data: blocks }, { data: quiet }, { data: fee }] =
     await Promise.all([
       supabase.rpc("get_join_code", { p_community: id }),
       supabase
         .from("courts")
-        .select("id, name, sport, description, open_time, close_time, slot_minutes, active")
+        .select("id, name, sport, image_path, description, open_time, close_time, slot_minutes, active")
         .eq("community_id", id)
         .order("name")
         .returns<Court[]>(),
@@ -119,6 +140,8 @@ export default async function ManagePage({
         .gt("ends_at", nowIso)
         .order("starts_at")
         .returns<{ id: string; starts_at: string; ends_at: string; reason: string | null; courts: { name: string } }[]>(),
+      supabase.from("quiet_hours").select("id, start_time, end_time, label").eq("community_id", id).order("start_time"),
+      isAdmin ? supabase.from("community_fees").select("monthly_fee").eq("community_id", id).maybeSingle() : Promise.resolve({ data: null }),
     ]);
 
   const path = `/c/${id}/manage`;
@@ -175,10 +198,80 @@ export default async function ManagePage({
       </section>
 
       <section className={card}>
+        <h2 className={`${h2} flex items-center gap-2`}>
+          <Moon size={18} /> Horas de descanso
+        </h2>
+        <p className="mb-4 text-sm text-slate-500">
+          Franjas en las que no se puede reservar ninguna pista de la comunidad (siesta, silencio, etc.). Se aplican todos los días.
+        </p>
+        {quiet?.length ? (
+          <ul className="mb-4 divide-y divide-slate-200 dark:divide-slate-800">
+            {quiet.map((q) => (
+              <li key={q.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span>
+                  <strong className="tabular-nums">
+                    {q.start_time.slice(0, 5)} – {q.end_time.slice(0, 5)}
+                  </strong>
+                  {q.label && <span className="text-slate-500"> · {q.label}</span>}
+                </span>
+                <form action={deleteQuietHours}>
+                  <input type="hidden" name="path" value={path} />
+                  <input type="hidden" name="id" value={q.id} />
+                  <button className={btnDanger}>Quitar</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mb-4 text-sm text-slate-500">No hay horas de descanso configuradas.</p>
+        )}
+        <form action={addQuietHours} className="grid gap-3 sm:grid-cols-4">
+          <input type="hidden" name="path" value={path} />
+          <input type="hidden" name="community" value={id} />
+          <div>
+            <label className={label}>Desde</label>
+            <input type="time" name="start_time" required defaultValue="14:00" className={input} />
+          </div>
+          <div>
+            <label className={label}>Hasta</label>
+            <input type="time" name="end_time" required defaultValue="16:00" className={input} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={label}>Motivo (opcional)</label>
+            <input name="label" maxLength={60} placeholder="Siesta, silencio…" className={input} />
+          </div>
+          <div className="sm:col-span-4">
+            <button className={btn}>Añadir franja</button>
+          </div>
+        </form>
+      </section>
+
+      {isAdmin && (
+        <section className={card}>
+          <h2 className={`${h2} flex items-center gap-2`}>
+            <Euro size={18} /> Precio de la comunidad
+          </h2>
+          <p className="mb-3 text-sm text-slate-500">
+            Lo que cobras a esta comunidad al mes. Es privado: solo lo ven tú y el superAdmin (ni el presidente ni los vecinos).
+          </p>
+          <form action={setCommunityFee} className="flex flex-wrap items-end gap-3">
+            <input type="hidden" name="path" value={path} />
+            <input type="hidden" name="community" value={id} />
+            <div>
+              <label className={label}>Precio mensual (€)</label>
+              <input name="fee" inputMode="decimal" required defaultValue={fee?.monthly_fee ?? 0} className={input} />
+            </div>
+            <button className={btn}>Guardar precio</button>
+          </form>
+        </section>
+      )}
+
+      <section className={card}>
         <h2 className={h2}>Pistas</h2>
         <ul className="mb-6 space-y-3">
           {courts?.map((c) => (
             <li key={c.id} className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
+              <CourtCover sport={c.sport} imagePath={c.image_path} name={c.name} className="mb-3 h-28" />
               <form action={saveCourt} className="space-y-3">
                 <input type="hidden" name="path" value={path} />
                 <input type="hidden" name="community" value={id} />

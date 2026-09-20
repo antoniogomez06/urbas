@@ -28,6 +28,19 @@ Variables necesarias (ver `.env.example`):
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (clave publishable; nunca uses la `service_role` en el cliente)
+- `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` (solo servidor, para recordatorios)
+
+## Funcionalidades
+
+- Reservas por franjas, con tipos de pista/espacio (pádel, tenis, fútbol, barbacoa, sala común…), fotos y horas de descanso por comunidad.
+- Estadísticas personales de tiempo jugado (semana/mes/año/todo y por deporte; excluye barbacoa y sala común).
+- Panel del administrador de fincas: métricas de ocupación, reservas, ingresos por comunidad, margen y fechas de pago.
+- Panel SuperAdmin: MRR, cobros, impagos, tarifa por administrador, registro manual de pagos e ingresos por comunidad.
+- Recordatorios por email 24 h antes de cada reserva (solo si el usuario los acepta) y avisos de pago a administradores.
+
+## Tareas programadas
+
+`/api/cron/reminders` se ejecuta cada hora (ver `vercel.json`) y está protegido con `CRON_SECRET`. Usa `SUPABASE_SERVICE_ROLE_KEY` (solo servidor) y Resend (`RESEND_API_KEY`, `EMAIL_FROM`).
 
 ## Base de datos
 

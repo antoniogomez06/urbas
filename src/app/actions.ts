@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isDate, isTime, isUuid, safePath, str } from "@/lib/utils";
+import { isSportKey } from "@/lib/sports";
 import { zonedToUtc } from "@/lib/time";
 
 /** Vuelve a la página de origen, con el error (si lo hay) en la URL. */
@@ -92,31 +93,62 @@ export async function updateCommunity(form: FormData) {
   back(safePath(form.get("path")), error?.message);
 }
 
+const IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+
 export async function saveCourt(form: FormData) {
   const id = str(form, "id");
   const community = str(form, "community");
   const name = str(form, "name", 60);
+  const sport = str(form, "sport", 20);
   const open = str(form, "open_time", 5);
   const close = str(form, "close_time", 5);
   const slot = Number(str(form, "slot_minutes", 4));
   if (!isUuid(community) || !name) fail(form, "Datos no válidos.");
+  if (id && !isUuid(id)) fail(form, "Pista no válida.");
+  if (!isSportKey(sport)) fail(form, "Elige un tipo de pista.");
   if (!isTime(open) || !isTime(close) || close <= open) fail(form, "El horario de cierre debe ser posterior al de apertura.");
   if (!Number.isInteger(slot) || slot < 15 || slot > 480) fail(form, "La duración debe estar entre 15 y 480 minutos.");
+
+  const image = form.get("image");
+  const hasImage = image instanceof File && image.size > 0;
+  if (hasImage && !IMAGE_TYPES[image.type]) fail(form, "La imagen debe ser JPG, PNG o WebP.");
+  if (hasImage && image.size > MAX_IMAGE_BYTES) fail(form, "La imagen no puede superar 3 MB.");
+
   const row = {
     name,
-    sport: str(form, "sport", 40) || null,
+    sport,
     description: str(form, "description", 300) || null,
     open_time: open,
     close_time: close,
     slot_minutes: slot,
   };
   const supabase = await createClient();
-  const { error } = id
-    ? isUuid(id)
-      ? await supabase.from("courts").update(row).eq("id", id)
-      : { error: { message: "Pista no válida." } }
-    : await supabase.from("courts").insert({ ...row, community_id: community });
-  back(safePath(form.get("path")), error?.message);
+
+  let courtId = id;
+  let oldImage: string | null = null;
+  if (id) {
+    const { data: current } = await supabase.from("courts").select("image_path").eq("id", id).maybeSingle();
+    oldImage = current?.image_path ?? null;
+    const { error } = await supabase.from("courts").update(row).eq("id", id);
+    if (error) fail(form, error.message);
+  } else {
+    const { data, error } = await supabase.from("courts").insert({ ...row, community_id: community }).select("id").single();
+    if (error) fail(form, error.message);
+    courtId = data!.id;
+  }
+
+  if (hasImage) {
+    const filePath = `${community}/${courtId}-${crypto.randomUUID().slice(0, 8)}.${IMAGE_TYPES[image.type]}`;
+    const { error: upErr } = await supabase.storage.from("court-images").upload(filePath, image, { contentType: image.type });
+    if (upErr) fail(form, "No se pudo subir la imagen: " + upErr.message);
+    await supabase.from("courts").update({ image_path: filePath }).eq("id", courtId);
+    if (oldImage) await supabase.storage.from("court-images").remove([oldImage]);
+  } else if (form.get("remove_image") === "on" && oldImage) {
+    await supabase.from("courts").update({ image_path: null }).eq("id", courtId);
+    await supabase.storage.from("court-images").remove([oldImage]);
+  }
+  back(safePath(form.get("path")));
 }
 
 export async function toggleCourt(form: FormData) {
@@ -195,9 +227,13 @@ export async function createCommunity(form: FormData) {
   const name = str(form, "name", 100);
   if (!name) fail(form, "El nombre es obligatorio.");
   const supabase = await createClient();
+  const feeRaw = str(form, "fee", 10);
+  const fee = feeRaw === "" ? null : Number(feeRaw.replace(",", "."));
+  if (fee !== null && (!Number.isFinite(fee) || fee < 0 || fee > 100000)) fail(form, "El precio no es válido.");
   const { data, error } = await supabase.rpc("create_community", {
     p_name: name,
     p_address: str(form, "address", 200) || null,
+    p_fee: fee,
   });
   if (error) fail(form, error.message);
   revalidatePath("/admin");
@@ -208,4 +244,115 @@ export async function setPropertyManager(form: FormData) {
   const email = str(form, "email", 254).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(form, "Email no válido.");
   await rpc(form, "set_property_manager", { p_email: email, p_enabled: form.get("enabled") === "true" });
+}
+
+// ---------- Horas de descanso ----------
+
+export async function addQuietHours(form: FormData) {
+  const community = str(form, "community");
+  const start = str(form, "start_time", 5);
+  const end = str(form, "end_time", 5);
+  if (!isUuid(community)) fail(form, "Comunidad no válida.");
+  if (!isTime(start) || !isTime(end) || end <= start) fail(form, "La hora de fin debe ser posterior a la de inicio.");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("quiet_hours")
+    .insert({ community_id: community, start_time: start, end_time: end, label: str(form, "label", 60) || null });
+  back(safePath(form.get("path")), error?.message);
+}
+
+export async function deleteQuietHours(form: FormData) {
+  const id = str(form, "id");
+  if (!isUuid(id)) fail(form, "Franja no válida.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("quiet_hours").delete().eq("id", id);
+  back(safePath(form.get("path")), error?.message);
+}
+
+// ---------- Precio de la comunidad (solo administrador / superAdmin) ----------
+
+export async function setCommunityFee(form: FormData) {
+  const community = str(form, "community");
+  const fee = Number(str(form, "fee", 10).replace(",", "."));
+  if (!isUuid(community) || !Number.isFinite(fee) || fee < 0 || fee > 100000) fail(form, "El precio no es válido.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("community_fees").upsert({ community_id: community, monthly_fee: fee });
+  back(safePath(form.get("path")), error?.message);
+}
+
+// ---------- Cuenta ----------
+
+export async function setEmailReminders(form: FormData) {
+  const enabled = form.get("enabled") === "true";
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { error } = await supabase.from("profiles").update({ email_reminders: enabled }).eq("id", user.id);
+  back(safePath(form.get("path")), error?.message);
+}
+
+// ---------- Facturación (solo superAdmin; la base de datos lo impone) ----------
+
+function money(form: FormData, key: string): number {
+  const n = Number(str(form, key, 12).replace(",", "."));
+  return Number.isFinite(n) && n >= 0 && n <= 1_000_000 ? Math.round(n * 100) / 100 : NaN;
+}
+
+export async function saveBilling(form: FormData) {
+  const manager = str(form, "manager");
+  const price = money(form, "price");
+  const day = Number(str(form, "billing_day", 2));
+  const start = str(form, "start_date", 10);
+  if (!isUuid(manager) || Number.isNaN(price)) fail(form, "Datos no válidos.");
+  if (!Number.isInteger(day) || day < 1 || day > 28) fail(form, "El día de cobro debe estar entre 1 y 28.");
+  if (!isDate(start)) fail(form, "Fecha de inicio no válida.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("manager_billing").upsert({
+    manager_id: manager,
+    price_per_community: price,
+    billing_day: day,
+    start_date: start,
+    active: form.get("active") === "on",
+  });
+  back(safePath(form.get("path")), error?.message);
+}
+
+export async function recordPayment(form: FormData) {
+  const manager = str(form, "manager");
+  const month = str(form, "period_month", 7);
+  const period = /^d{4}-(0[1-9]|1[0-2])$/.test(month) ? `${month}-01` : "";
+  const amount = money(form, "amount");
+  const paidAt = str(form, "paid_at", 10);
+  if (!isUuid(manager) || !isDate(period) || !period.endsWith("-01") || Number.isNaN(amount) || !isDate(paidAt))
+    fail(form, "Datos del pago no válidos.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("payments").upsert(
+    {
+      manager_id: manager,
+      period,
+      amount,
+      paid_at: paidAt,
+      method: str(form, "method", 40) || null,
+      note: str(form, "note", 200) || null,
+    },
+    { onConflict: "manager_id,period" },
+  );
+  back(safePath(form.get("path")), error?.message);
+}
+
+export async function deletePayment(form: FormData) {
+  const id = str(form, "id");
+  if (!isUuid(id)) fail(form, "Pago no válido.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("payments").delete().eq("id", id);
+  back(safePath(form.get("path")), error?.message);
+}
+
+export async function setCommunityManager(form: FormData) {
+  const community = str(form, "community");
+  const email = str(form, "email", 254).toLowerCase();
+  if (!isUuid(community) || !email) fail(form, "Datos no válidos.");
+  await rpc(form, "set_community_manager", { p_community: community, p_email: email });
 }

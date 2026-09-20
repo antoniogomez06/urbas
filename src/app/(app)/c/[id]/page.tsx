@@ -3,6 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { Alert } from "@/components/Alert";
+import { Moon, Settings2 } from "lucide-react";
+import { CourtCover } from "@/components/CourtCover";
+import { sportInfo } from "@/lib/sports";
 import { btn, btnDanger, btnSecondary, card, h2 } from "@/components/ui";
 import { cancelReservation, createReservation, leaveCommunity } from "@/app/actions";
 import { addDays, addMinutes, formatDay, formatTime, todayIn, zonedToUtc } from "@/lib/time";
@@ -13,7 +16,8 @@ export const metadata: Metadata = { title: "Comunidad · Urbas" };
 interface Court {
   id: string;
   name: string;
-  sport: string | null;
+  sport: string;
+  image_path: string | null;
   description: string | null;
   open_time: string;
   close_time: string;
@@ -40,23 +44,25 @@ export default async function CommunityPage({
   if (!community) notFound();
   const tz = community.timezone;
 
-  const [{ data: courts }, { data: canManage }] = await Promise.all([
+  const [{ data: courts }, { data: canManage }, { data: quiet }] = await Promise.all([
     supabase
       .from("courts")
-      .select("id, name, sport, description, open_time, close_time, slot_minutes")
+      .select("id, name, sport, image_path, description, open_time, close_time, slot_minutes")
       .eq("community_id", id)
       .eq("active", true)
       .order("name")
       .returns<Court[]>(),
     supabase.rpc("can_manage", { cid: id }),
+    supabase.from("quiet_hours").select("id, start_time, end_time, label").eq("community_id", id).order("start_time"),
   ]);
+  const quietRanges = (quiet ?? []).map((q) => ({ ...q, start: q.start_time.slice(0, 5), end: q.end_time.slice(0, 5) }));
 
   const court = courts?.find((c) => c.id === sp.court) ?? courts?.[0];
   const today = todayIn(tz);
   const date = isDate(sp.date) && sp.date >= today && sp.date <= addDays(today, 13) ? sp.date : today;
   const path = `/c/${id}?${new URLSearchParams({ ...(court && { court: court.id }), date })}`;
 
-  type Slot = { time: string; start: Date; state: "free" | "mine" | "taken" | "blocked" | "past"; resId?: string };
+  type Slot = { time: string; start: Date; state: "free" | "mine" | "taken" | "blocked" | "past" | "quiet"; resId?: string };
   const slots: Slot[] = [];
   if (court) {
     const dayStart = zonedToUtc(date, "00:00", tz);
@@ -84,8 +90,11 @@ export default async function CommunityPage({
       const end = new Date(start.getTime() + court.slot_minutes * 60_000);
       const res = reservations?.find((r) => new Date(r.starts_at) < end && new Date(r.ends_at) > start);
       const blocked = blocks?.some((b) => new Date(b.starts_at) < end && new Date(b.ends_at) > start);
+      const slotEnd = addMinutes(t, court.slot_minutes);
+      const isQuiet = quietRanges.some((q) => t < q.end && slotEnd > q.start);
       let state: Slot["state"] = "free";
-      if (blocked) state = "blocked";
+      if (isQuiet) state = "quiet";
+      else if (blocked) state = "blocked";
       else if (res) state = res.user_id === user.id ? "mine" : "taken";
       else if (start <= new Date()) state = "past";
       slots.push({ time: t, start, state, resId: res?.id });
@@ -94,7 +103,7 @@ export default async function CommunityPage({
 
   const days = Array.from({ length: 14 }, (_, i) => addDays(today, i));
   const tab = (active: boolean) =>
-    `whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ${active ? "bg-indigo-600 text-white" : "bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"} border border-slate-200 dark:border-slate-800`;
+    `flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ${active ? "bg-indigo-600 text-white" : "bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"} border border-slate-200 dark:border-slate-800`;
 
   return (
     <div className="space-y-6">
@@ -102,13 +111,19 @@ export default async function CommunityPage({
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{community.name}</h1>
           {community.address && <p className="text-sm text-slate-500">{community.address}</p>}
+          {quietRanges.length > 0 && (
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-violet-600 dark:text-violet-400">
+              <Moon size={13} /> Horas de descanso:{" "}
+              {quietRanges.map((q) => `${q.start}–${q.end}${q.label ? ` (${q.label})` : ""}`).join(" · ")}
+            </p>
+          )}
           <p className="mt-1 text-xs text-slate-500">
             Máx. {community.max_active_reservations} reservas activas · Cancelación hasta {community.cancel_min_hours} h antes
           </p>
         </div>
         {canManage && (
           <Link href={`/c/${id}/manage`} className={btn}>
-            Gestionar comunidad
+            <Settings2 size={16} className="mr-1.5" /> Gestionar comunidad
           </Link>
         )}
       </div>
@@ -122,19 +137,20 @@ export default async function CommunityPage({
           <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Pistas">
             {courts.map((c) => (
               <Link key={c.id} href={`/c/${id}?court=${c.id}&date=${date}`} className={tab(c.id === court?.id)}>
-                {c.name}
+                <span aria-hidden="true">{sportInfo(c.sport).emoji}</span> {c.name}
               </Link>
             ))}
           </div>
 
           {court && (
             <section className={card}>
+              <CourtCover sport={court.sport} imagePath={court.image_path} name={court.name} className="mb-4 h-44" />
               <div className="mb-4">
-                <h2 className={h2}>
-                  {court.name}
-                  {court.sport && <span className="ml-2 text-sm font-normal text-slate-500">{court.sport}</span>}
-                </h2>
+                <h2 className={h2}>{court.name}</h2>
                 {court.description && <p className="text-sm text-slate-500">{court.description}</p>}
+                <p className="mt-1 text-xs text-slate-500">
+                  Horario {court.open_time.slice(0, 5)}–{court.close_time.slice(0, 5)} · franjas de {court.slot_minutes} min
+                </p>
               </div>
 
               <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
@@ -170,6 +186,11 @@ export default async function CommunityPage({
                     {s.state === "taken" && <span className="text-xs text-slate-400">Ocupada</span>}
                     {s.state === "blocked" && <span className="text-xs text-amber-600">No disponible</span>}
                     {s.state === "past" && <span className="text-xs text-slate-400">Pasada</span>}
+                    {s.state === "quiet" && (
+                      <span className="flex items-center gap-1 text-xs text-violet-600">
+                        <Moon size={12} /> Descanso
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -1,45 +1,64 @@
 import Link from "next/link";
+import { BarChart3, Building2, LayoutDashboard, LogOut, Settings, ShieldCheck } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { btnSecondary } from "@/components/ui";
+
+const link =
+  "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { profile } = await requireUser();
   const isManager = profile.global_role !== "user";
   const isSuper = profile.global_role === "super_admin";
-
-  const link = "rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white";
+  const initial = (profile.full_name ?? profile.email).charAt(0).toUpperCase();
 
   return (
     <>
-      <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2.5">
           <nav className="flex flex-wrap items-center gap-1">
-            <Link href="/dashboard" className="mr-3 text-lg font-bold tracking-tight">
+            <Link href="/dashboard" className="mr-3 flex items-center gap-2 text-lg font-bold tracking-tight">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+                <Building2 size={18} />
+              </span>
               Urbas
             </Link>
             <Link href="/dashboard" className={link}>
-              Mis comunidades
+              <LayoutDashboard size={16} /> Mis comunidades
+            </Link>
+            <Link href="/stats" className={link}>
+              <BarChart3 size={16} /> Estadísticas
             </Link>
             {isManager && (
               <Link href="/admin" className={link}>
-                Administración
+                <Building2 size={16} /> Administración
               </Link>
             )}
             {isSuper && (
               <Link href="/superadmin" className={link}>
-                SuperAdmin
+                <ShieldCheck size={16} /> SuperAdmin
               </Link>
             )}
           </nav>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-slate-500 sm:block">{profile.full_name ?? profile.email}</span>
+          <div className="flex items-center gap-1">
+            <Link href="/settings" className={link} aria-label="Ajustes">
+              {profile.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={profile.avatar_url} alt="" referrerPolicy="no-referrer" className="h-6 w-6 rounded-full" />
+              ) : (
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700">{initial}</span>
+              )}
+              <span className="hidden sm:inline">{profile.full_name ?? profile.email}</span>
+              <Settings size={15} className="text-slate-400" />
+            </Link>
             <form action="/auth/signout" method="post">
-              <button className={btnSecondary}>Cerrar sesión</button>
+              <button className={link} aria-label="Cerrar sesión" title="Cerrar sesión">
+                <LogOut size={16} />
+              </button>
             </form>
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
     </>
   );
 }
