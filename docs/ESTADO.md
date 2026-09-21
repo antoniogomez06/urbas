@@ -31,7 +31,8 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 
 ## Funcionalidades hechas
 
-- Login con Google, rutas protegidas (`src/proxy.ts`), cabeceras de seguridad (CSP, HSTS…).
+- Autenticación: registro e inicio de sesión con correo y contraseña (nombre, verificación por correo, recuperación de contraseña, reenvío de verificación, mostrar/ocultar contraseña, cambio de nombre y contraseña en Ajustes) y con Google. Detalles y pasos de configuración en `docs/AUTH_SETUP.md`. Mensajes de error por códigos (`lib/auth-messages.ts`), sin texto libre en URLs; respuestas que no revelan si un correo está registrado; al cambiar la contraseña se cierran las otras sesiones.
+- Rutas protegidas (`src/proxy.ts`), cabeceras de seguridad (CSP, HSTS…).
 - Reservas por franjas fijas por pista, sin solapes (restricción de exclusión en BD), bloqueos temporales (cancelan las reservas afectadas y avisan), horas de descanso por comunidad.
 - Tipos de pista con selector agrupado, fotos opcionales.
 - Normas de la comunidad (texto que ven los vecinos antes de reservar).
@@ -64,6 +65,8 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 ## Pendiente
 
 0. **Móvil / PWA: hecho** (ver abajo). Falta comprobarlo en el móvil real con las pantallas con sesión (no se pudieron abrir en automático por el login de Google) y probar la instalación en HTTPS tras desplegar.
+0b. **Configurar Supabase para el registro con correo** (ver `docs/AUTH_SETUP.md`): activar proveedor Email y confirmación, Site URL / Redirect URLs, pegar las plantillas de `docs/email-templates/`. Sin SMTP propio (dominio) la verificación solo llega a miembros de la organización de Supabase: hasta entonces, Google funciona para todos y se puede desactivar "Confirm email" para demos.
+0c. **Política de privacidad** (`/privacidad`) es un borrador: completar los datos del responsable y hacerla revisar. Falta también "eliminar mi cuenta" (requiere función SQL) y CAPTCHA en registro.
 1. **Emails** (cuando se compre dominio): verificar dominio en Resend, configurar variables, y extender el cron para enviar también el email de cancelación y de franja liberada (hoy solo hay notificación en la app).
 2. Desplegar en Vercel y añadir la URL de producción a Supabase (Redirect URLs) y a Google (orígenes y redirecciones autorizadas).
 3. Prueba completa en el navegador con dos cuentas (administrador y vecino) y datos reales. Lo construido hasta ahora está probado a nivel de base de datos, pero no de interfaz.

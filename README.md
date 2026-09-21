@@ -32,6 +32,7 @@ Variables necesarias (ver `.env.example`):
 
 ## Funcionalidades
 
+- Acceso con correo y contraseña (con verificación y recuperación) o con Google. Configuración: [`docs/AUTH_SETUP.md`](docs/AUTH_SETUP.md).
 - Reservas por franjas, con tipos de pista/espacio (pádel, tenis, fútbol, barbacoa, sala común…), fotos y horas de descanso por comunidad.
 - Estadísticas personales de tiempo jugado (semana/mes/año/todo y por deporte; excluye barbacoa y sala común).
 - Panel del administrador de fincas: métricas de ocupación, reservas, ingresos anuales por comunidad, margen y fecha del próximo cobro anual.

@@ -1,7 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/", "/login"];
+const PUBLIC_PATHS = ["/", "/login", "/register", "/forgot-password", "/check-email", "/privacidad"];
+/** Páginas de acceso: si ya hay sesión no tiene sentido mostrarlas. */
+const GUEST_ONLY = ["/login", "/register", "/forgot-password", "/check-email"];
 
 /** Refresca la sesión de Supabase y protege las rutas privadas. */
 export async function updateSession(request: NextRequest) {
@@ -36,6 +38,6 @@ export async function updateSession(request: NextRequest) {
   };
 
   if (!user && !isPublic) return redirectTo("/login");
-  if (user && path === "/login") return redirectTo("/dashboard");
+  if (user && GUEST_ONLY.includes(path)) return redirectTo("/dashboard");
   return response;
 }

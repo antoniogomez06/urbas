@@ -1,0 +1,15 @@
+<!-- Supabase → Authentication → Emails → "Confirm signup"
+     Asunto sugerido: Confirma tu cuenta en Urbas -->
+<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:480px;margin:auto;padding:24px;color:#0f172a">
+  <h2 style="margin:0 0 16px">Confirma tu cuenta</h2>
+  <p>¡Hola! Gracias por registrarte en <strong>Urbas</strong>. Para activar tu cuenta, pulsa el botón:</p>
+  <p style="margin:28px 0">
+    <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/dashboard"
+       style="background:#4f46e5;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;display:inline-block">
+      Verificar mi correo
+    </a>
+  </p>
+  <p style="font-size:13px;color:#64748b">Si el botón no funciona, copia y pega este enlace en tu navegador:<br>
+    {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/dashboard</p>
+  <p style="font-size:13px;color:#64748b">Si no has creado una cuenta en Urbas, puedes ignorar este mensaje.</p>
+</div>

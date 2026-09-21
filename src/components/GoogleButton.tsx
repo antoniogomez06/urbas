@@ -4,7 +4,7 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { btnSecondary } from "@/components/ui";
 
-export function GoogleButton() {
+export function GoogleButton({ label = "Continuar con Google" }: { label?: string }) {
   const [loading, setLoading] = useState(false);
 
   async function signIn() {
@@ -25,7 +25,7 @@ export function GoogleButton() {
         <path fill="#FBBC05" d="M6 14.2a6.6 6.6 0 0 1 0-4.4V7H2.4a11 11 0 0 0 0 10z" />
         <path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.4 7L6 9.8c.8-2.6 3.2-4.4 6-4.4z" />
       </svg>
-      {loading ? "Redirigiendo…" : "Continuar con Google"}
+      {loading ? "Redirigiendo…" : label}
     </button>
   );
 }

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Bell, CalendarClock, ChevronRight, Clock, Home, KeyRound } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { Alert } from "@/components/Alert";
+import { Alert, Notice } from "@/components/Alert";
+import { authNotice } from "@/lib/auth-messages";
 import { StatCard } from "@/components/Charts";
 import { btn, btnDanger, btnSecondary, card, h2, input, label } from "@/components/ui";
 import { cancelReservation, joinCommunity, setEmailReminders } from "@/app/actions";
@@ -22,8 +23,8 @@ interface ReservationRow {
   communities: { name: string; timezone: string };
 }
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ error?: string; m?: string }> }) {
+  const { error, m } = await searchParams;
   const { supabase, user, profile } = await requireUser();
 
   const today = todayIn("Europe/Madrid");
@@ -68,6 +69,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>
 
       <Alert error={error} />
+      <Notice message={authNotice(m)} />
 
       {pref?.email_reminders === null && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-900 dark:bg-indigo-950/50">
