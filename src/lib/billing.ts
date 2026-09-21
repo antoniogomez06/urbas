@@ -1,14 +1,18 @@
 export interface Billing {
   manager_id: string;
+  /** Precio ANUAL por comunidad. */
   price_per_community: number;
   billing_day: number;
+  billing_month: number;
   start_date: string;
   active: boolean;
   last_reminder_period: string | null;
 }
 export interface Payment {
   id: string;
+  number: number;
   manager_id: string;
+  /** Primer día del año que cubre el pago (YYYY-01-01). */
   period: string;
   amount: number;
   paid_at: string;
@@ -20,24 +24,32 @@ export type BillingState = "inactive" | "paid" | "upcoming" | "due_soon" | "over
 
 export interface BillingSummary {
   state: BillingState;
-  /** Periodos (YYYY-MM-01) vencidos y sin pagar, incluido el actual si ya venció. */
+  /** Años (YYYY-01-01) vencidos y sin pagar. */
   overdue: string[];
   currentPeriod: string;
+  /** Fecha de cobro del año en curso. */
   currentDue: string;
   daysUntilDue: number;
-  monthlyAmount: number;
+  /** Importe anual: precio por comunidad × comunidades. */
+  annualAmount: number;
 }
 
-const periodOf = (date: string) => date.slice(0, 8) + "01";
-const dueDate = (period: string, day: number) => period.slice(0, 8) + String(day).padStart(2, "0");
+/** Días de antelación con los que se avisa de un cobro anual. */
+export const DUE_SOON_DAYS = 30;
+
+const pad = (n: number) => String(n).padStart(2, "0");
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 
-function nextPeriod(period: string) {
-  const [y, m] = period.split("-").map(Number);
-  return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
+/**
+ * Fecha de cobro de un año. En el año de alta, si la fecha habitual ya pasó
+ * antes del inicio del contrato, el primer cobro es el propio día de inicio.
+ */
+function dueDateFor(year: number, billing: Billing): string {
+  const due = `${year}-${pad(billing.billing_month)}-${pad(billing.billing_day)}`;
+  return due < billing.start_date ? billing.start_date : due;
 }
 
-/** Estado de cobro de un administrador: periodos vencidos, próximo vencimiento e importe mensual. */
+/** Estado de cobro anual de un administrador: años vencidos, próxima fecha e importe. */
 export function summarizeBilling(
   billing: Billing,
   payments: Payment[],
@@ -45,16 +57,16 @@ export function summarizeBilling(
   today: string,
 ): BillingSummary {
   const paid = new Set(payments.map((p) => p.period));
-  const currentPeriod = periodOf(today);
-  const currentDue = dueDate(currentPeriod, billing.billing_day);
-  const monthlyAmount = Math.round(billing.price_per_community * communityCount * 100) / 100;
+  const year = Number(today.slice(0, 4));
+  const currentPeriod = `${year}-01-01`;
+  const currentDue = dueDateFor(year, billing);
+  const annualAmount = Math.round(billing.price_per_community * communityCount * 100) / 100;
 
   const overdue: string[] = [];
   if (billing.active) {
-    for (let p = periodOf(billing.start_date); p <= currentPeriod; p = nextPeriod(p)) {
-      if (!paid.has(p) && dueDate(p, billing.billing_day) >= billing.start_date && dueDate(p, billing.billing_day) < today) {
-        overdue.push(p);
-      }
+    for (let y = Number(billing.start_date.slice(0, 4)); y <= year; y++) {
+      const period = `${y}-01-01`;
+      if (!paid.has(period) && dueDateFor(y, billing) < today) overdue.push(period);
     }
   }
   const daysUntilDue = daysBetween(today, currentDue);
@@ -63,10 +75,10 @@ export function summarizeBilling(
   if (!billing.active) state = "inactive";
   else if (overdue.length) state = "overdue";
   else if (paid.has(currentPeriod)) state = "paid";
-  else if (daysUntilDue >= 0 && daysUntilDue <= 7) state = "due_soon";
+  else if (daysUntilDue >= 0 && daysUntilDue <= DUE_SOON_DAYS) state = "due_soon";
   else state = "upcoming";
 
-  return { state, overdue, currentPeriod, currentDue, daysUntilDue, monthlyAmount };
+  return { state, overdue, currentPeriod, currentDue, daysUntilDue, annualAmount };
 }
 
 export const eur = (n: number) =>

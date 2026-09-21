@@ -3,11 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { Alert } from "@/components/Alert";
-import { Moon, Settings2 } from "lucide-react";
+import { Hourglass, Moon, ScrollText, Settings2 } from "lucide-react";
 import { CourtCover } from "@/components/CourtCover";
 import { sportInfo } from "@/lib/sports";
 import { btn, btnDanger, btnSecondary, card, h2 } from "@/components/ui";
-import { cancelReservation, createReservation, leaveCommunity } from "@/app/actions";
+import { cancelReservation, createReservation, joinWaitlist, leaveCommunity, leaveWaitlist } from "@/app/actions";
 import { addDays, addMinutes, formatDay, formatTime, todayIn, zonedToUtc } from "@/lib/time";
 import { isDate, isUuid } from "@/lib/utils";
 
@@ -38,7 +38,7 @@ export default async function CommunityPage({
 
   const { data: community } = await supabase
     .from("communities")
-    .select("id, name, address, timezone, max_active_reservations, cancel_min_hours")
+    .select("id, name, address, rules, timezone, max_active_reservations, cancel_min_hours")
     .eq("id", id)
     .maybeSingle();
   if (!community) notFound();
@@ -62,12 +62,12 @@ export default async function CommunityPage({
   const date = isDate(sp.date) && sp.date >= today && sp.date <= addDays(today, 13) ? sp.date : today;
   const path = `/c/${id}?${new URLSearchParams({ ...(court && { court: court.id }), date })}`;
 
-  type Slot = { time: string; start: Date; state: "free" | "mine" | "taken" | "blocked" | "past" | "quiet"; resId?: string };
+  type Slot = { time: string; start: Date; state: "free" | "mine" | "taken" | "blocked" | "past" | "quiet"; resId?: string; waitId?: string };
   const slots: Slot[] = [];
   if (court) {
     const dayStart = zonedToUtc(date, "00:00", tz);
     const dayEnd = zonedToUtc(addDays(date, 1), "00:00", tz);
-    const [{ data: reservations }, { data: blocks }] = await Promise.all([
+    const [{ data: reservations }, { data: blocks }, { data: waiting }] = await Promise.all([
       supabase
         .from("reservations")
         .select("id, user_id, starts_at, ends_at")
@@ -81,6 +81,13 @@ export default async function CommunityPage({
         .eq("court_id", court.id)
         .lt("starts_at", dayEnd.toISOString())
         .gt("ends_at", dayStart.toISOString()),
+      supabase
+        .from("waitlist")
+        .select("id, starts_at")
+        .eq("court_id", court.id)
+        .eq("user_id", user.id)
+        .gte("starts_at", dayStart.toISOString())
+        .lt("starts_at", dayEnd.toISOString()),
     ]);
 
     const open = court.open_time.slice(0, 5);
@@ -97,7 +104,8 @@ export default async function CommunityPage({
       else if (blocked) state = "blocked";
       else if (res) state = res.user_id === user.id ? "mine" : "taken";
       else if (start <= new Date()) state = "past";
-      slots.push({ time: t, start, state, resId: res?.id });
+      const wait = waiting?.find((w) => new Date(w.starts_at).getTime() === start.getTime());
+      slots.push({ time: t, start, state, resId: res?.id, waitId: wait?.id });
     }
   }
 
@@ -129,6 +137,15 @@ export default async function CommunityPage({
       </div>
 
       <Alert error={sp.error} />
+
+      {community.rules && (
+        <details className={`${card} group`} open>
+          <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold">
+            <ScrollText size={18} className="text-indigo-600" /> Normas de la comunidad
+          </summary>
+          <p className="mt-3 whitespace-pre-line text-sm text-slate-600 dark:text-slate-300">{community.rules}</p>
+        </details>
+      )}
 
       {!courts?.length ? (
         <p className="text-sm text-slate-500">Esta comunidad aún no tiene pistas disponibles.</p>
@@ -183,7 +200,27 @@ export default async function CommunityPage({
                         <button className={btnDanger}>Cancelar</button>
                       </form>
                     )}
-                    {s.state === "taken" && <span className="text-xs text-slate-400">Ocupada</span>}
+                    {s.state === "taken" &&
+                      (s.waitId ? (
+                        <form action={leaveWaitlist} className="flex items-center gap-2">
+                          <span className="flex items-center gap-1 text-xs font-medium text-amber-600">
+                            <Hourglass size={12} /> En espera
+                          </span>
+                          <input type="hidden" name="path" value={path} />
+                          <input type="hidden" name="id" value={s.waitId} />
+                          <button className={btnSecondary}>Salir</button>
+                        </form>
+                      ) : (
+                        <form action={joinWaitlist} className="flex items-center gap-2">
+                          <span className="text-xs text-slate-400">Ocupada</span>
+                          <input type="hidden" name="path" value={path} />
+                          <input type="hidden" name="court" value={court.id} />
+                          <input type="hidden" name="start" value={s.start.toISOString()} />
+                          <button className={btnSecondary} title="Te avisaremos si se libera">
+                            Avisarme
+                          </button>
+                        </form>
+                      ))}
                     {s.state === "blocked" && <span className="text-xs text-amber-600">No disponible</span>}
                     {s.state === "past" && <span className="text-xs text-slate-400">Pasada</span>}
                     {s.state === "quiet" && (

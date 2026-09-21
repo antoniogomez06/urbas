@@ -26,7 +26,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const [{ data: allStats }, { data: fees }, { data: billing }, { data: payments }, { data: recent }] = await Promise.all([
     supabase.rpc("community_stats", { p_days: 30 }),
-    supabase.from("community_fees").select("community_id, monthly_fee"),
+    supabase.from("community_fees").select("community_id, annual_fee"),
     supabase.from("manager_billing").select("*").eq("manager_id", profile.id).maybeSingle<Billing>(),
     supabase.from("payments").select("*").eq("manager_id", profile.id).order("period", { ascending: false }).returns<Payment[]>(),
     supabase
@@ -40,7 +40,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const stats = (allStats ?? []).filter((s: { manager_id: string | null }) => isSuper || s.manager_id === profile.id);
   const ids = new Set(stats.map((s: { community_id: string }) => s.community_id));
-  const feeOf = new Map((fees ?? []).map((f) => [f.community_id, Number(f.monthly_fee)]));
+  const feeOf = new Map((fees ?? []).map((f) => [f.community_id, Number(f.annual_fee)]));
 
   const totals = stats.reduce(
     (a: { members: number; res: number; cancelled: number; booked: number; avail: number; income: number }, s: { community_id: string; members: number; reservations: number; cancelled: number; booked_minutes: number; available_minutes: number }) => ({
@@ -77,7 +77,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     .map((s: { name: string; reservations: number }) => ({ label: s.name, value: Number(s.reservations) }));
 
   const summary = billing ? summarizeBilling(billing, payments ?? [], stats.length, today) : null;
-  const margin = summary ? totals.income - summary.monthlyAmount : null;
+  const margin = summary ? totals.income - summary.annualAmount : null;
 
   return (
     <div className="space-y-8">
@@ -100,11 +100,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <p className="text-sm">
             {summary.state === "overdue" ? (
               <>
-                <strong>Tienes {summary.overdue.length} pago(s) pendiente(s) de tu suscripción.</strong> Importe mensual: {eur(summary.monthlyAmount)}.
+                <strong>Tienes {summary.overdue.length} pago(s) pendiente(s) de tu suscripción.</strong> Importe anual: {eur(summary.annualAmount)}.
               </>
             ) : (
               <>
-                <strong>Tu próximo pago vence el {summary.currentDue}</strong> (en {summary.daysUntilDue} días): {eur(summary.monthlyAmount)}.
+                <strong>Tu próximo pago vence el {summary.currentDue}</strong> (en {summary.daysUntilDue} días): {eur(summary.annualAmount)}.
               </>
             )}
           </p>
@@ -116,11 +116,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <StatCard label="Vecinos registrados" value={totals.members} icon={<Users size={22} />} tone="sky" />
         <StatCard label="Reservas (30 días)" value={totals.res} icon={<CalendarCheck size={22} />} tone="emerald" hint={`${pct(cancelRate)} de cancelaciones`} />
         <StatCard label="Ocupación media" value={pct(occupancy)} icon={<Gauge size={22} />} tone="amber" hint="Horas reservadas / horas disponibles" />
-        <StatCard label="Ingresos mensuales" value={eur(totals.income)} icon={<Euro size={22} />} tone="emerald" hint="Lo que cobras a tus comunidades" />
+        <StatCard label="Ingresos anuales" value={eur(totals.income)} icon={<Euro size={22} />} tone="emerald" hint={`Lo que cobras a tus comunidades al año · ${eur(totals.income / 12)}/mes`} />
         {summary && (
           <>
-            <StatCard label="Coste de la plataforma" value={eur(summary.monthlyAmount)} icon={<Euro size={22} />} tone="rose" hint={`${eur(billing!.price_per_community)} × ${stats.length} comunidades`} />
-            <StatCard label="Margen mensual" value={eur(margin!)} icon={<TrendingUp size={22} />} tone={margin! >= 0 ? "emerald" : "rose"} />
+            <StatCard label="Coste anual de la plataforma" value={eur(summary.annualAmount)} icon={<Euro size={22} />} tone="rose" hint={`${eur(billing!.price_per_community)}/año × ${stats.length} comunidades`} />
+            <StatCard label="Margen anual" value={eur(margin!)} icon={<TrendingUp size={22} />} tone={margin! >= 0 ? "emerald" : "rose"} />
             <StatCard
               label="Próximo cobro"
               value={summary.state === "inactive" ? "—" : summary.currentDue}
@@ -154,7 +154,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <th className="pb-2 font-medium">Pistas</th>
                   <th className="pb-2 font-medium">Reservas</th>
                   <th className="pb-2 font-medium">Ocupación</th>
-                  <th className="pb-2 font-medium">Precio/mes</th>
+                  <th className="pb-2 font-medium">Precio/año</th>
                   <th />
                 </tr>
               </thead>
@@ -194,9 +194,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-800">
               {payments.slice(0, 8).map((p) => (
                 <li key={p.id} className="flex justify-between py-2">
-                  <span>{p.period.slice(0, 7)}</span>
+                  <span>Año {p.period.slice(0, 4)}</span>
                   <span className="text-slate-500">
-                    {p.paid_at} · <strong className="text-slate-900 dark:text-slate-100">{eur(Number(p.amount))}</strong>
+                    {p.paid_at} · <strong className="text-slate-900 dark:text-slate-100">{eur(Number(p.amount))}</strong> ·{" "}
+                    <a href={`/api/receipts/${p.id}`} target="_blank" rel="noreferrer" className="font-medium text-indigo-600 hover:underline">
+                      Recibo PDF
+                    </a>
                   </span>
                 </li>
               ))}
@@ -225,7 +228,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </div>
           <div>
             <label htmlFor="fee" className={label}>
-              Precio mensual que paga la comunidad (€) — solo lo verás tú
+              Precio anual que paga la comunidad (€) — solo lo verás tú
             </label>
             <input id="fee" name="fee" inputMode="decimal" placeholder="0" className={input} />
           </div>

@@ -102,7 +102,7 @@ export default async function ManagePage({
 
   const { data: community } = await supabase
     .from("communities")
-    .select("id, name, address, timezone, max_active_reservations, cancel_min_hours")
+    .select("id, name, address, rules, timezone, max_active_reservations, cancel_min_hours")
     .eq("id", id)
     .single();
   if (!community) notFound();
@@ -141,7 +141,7 @@ export default async function ManagePage({
         .order("starts_at")
         .returns<{ id: string; starts_at: string; ends_at: string; reason: string | null; courts: { name: string } }[]>(),
       supabase.from("quiet_hours").select("id, start_time, end_time, label").eq("community_id", id).order("start_time"),
-      isAdmin ? supabase.from("community_fees").select("monthly_fee").eq("community_id", id).maybeSingle() : Promise.resolve({ data: null }),
+      isAdmin ? supabase.from("community_fees").select("annual_fee").eq("community_id", id).maybeSingle() : Promise.resolve({ data: null }),
     ]);
 
   const path = `/c/${id}/manage`;
@@ -190,6 +190,17 @@ export default async function ManagePage({
           <div>
             <label className={label}>Horas mínimas de antelación para cancelar</label>
             <input type="number" name="cancel_min_hours" min={0} max={168} required defaultValue={community.cancel_min_hours} className={input} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={label}>Normas de la comunidad (las verán los vecinos antes de reservar)</label>
+            <textarea
+              name="rules"
+              rows={5}
+              maxLength={2000}
+              defaultValue={community.rules ?? ""}
+              placeholder="Ej.: Uso máximo de 1 hora. Prohibido el calzado de calle en la pista. Respetar el silencio de 14:00 a 16:00."
+              className={input}
+            />
           </div>
           <div className="sm:col-span-2">
             <button className={btn}>Guardar ajustes</button>
@@ -252,14 +263,14 @@ export default async function ManagePage({
             <Euro size={18} /> Precio de la comunidad
           </h2>
           <p className="mb-3 text-sm text-slate-500">
-            Lo que cobras a esta comunidad al mes. Es privado: solo lo ven tú y el superAdmin (ni el presidente ni los vecinos).
+            Lo que cobras a esta comunidad al año. Es privado: solo lo ven tú y el superAdmin (ni el presidente ni los vecinos).
           </p>
           <form action={setCommunityFee} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="path" value={path} />
             <input type="hidden" name="community" value={id} />
             <div>
-              <label className={label}>Precio mensual (€)</label>
-              <input name="fee" inputMode="decimal" required defaultValue={fee?.monthly_fee ?? 0} className={input} />
+              <label className={label}>Precio anual (€)</label>
+              <input name="fee" inputMode="decimal" required defaultValue={fee?.annual_fee ?? 0} className={input} />
             </div>
             <button className={btn}>Guardar precio</button>
           </form>
@@ -309,6 +320,9 @@ export default async function ManagePage({
 
       <section className={card}>
         <h2 className={h2}>Bloqueos de pistas</h2>
+        <p className="mb-4 text-sm text-slate-500">
+          Al bloquear un tramo se cancelan las reservas que caigan dentro y se avisa a los vecinos afectados.
+        </p>
         {courts?.length ? (
           <form action={createBlock} className="mb-6 grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="path" value={path} />

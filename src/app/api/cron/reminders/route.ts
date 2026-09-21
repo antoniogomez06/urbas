@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // 2) Avisos de pago a administradores de fincas (una vez por periodo, a partir de 3 días antes).
+  // 2) Avisos de cobro anual a administradores de fincas (una vez por año, con 30 días de antelación).
   const today = todayIn("Europe/Madrid");
   const [{ data: billings }, { data: payments }, { data: communities }] = await Promise.all([
     db.from("manager_billing").select("*, profiles(email, full_name)").eq("active", true).returns<(Billing & { profiles: { email: string; full_name: string | null } })[]>(),
@@ -79,8 +79,8 @@ export async function GET(request: NextRequest) {
   for (const b of billings ?? []) {
     const count = communities?.filter((c) => c.manager_id === b.manager_id).length ?? 0;
     const s = summarizeBilling(b, payments?.filter((p) => p.manager_id === b.manager_id) ?? [], count, today);
-    const needsNotice = s.state === "overdue" || (s.state === "due_soon" && s.daysUntilDue <= 3);
-    if (!needsNotice || b.last_reminder_period === s.currentPeriod || s.monthlyAmount <= 0) continue;
+    const needsNotice = s.state === "overdue" || s.state === "due_soon";
+    if (!needsNotice || b.last_reminder_period === s.currentPeriod || s.annualAmount <= 0) continue;
 
     const overdue = s.state === "overdue";
     const ok = await sendEmail({
@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
       subject: overdue ? "Pago pendiente de tu suscripción a Urbas" : "Próximo pago de tu suscripción a Urbas",
       html: emailLayout(
         overdue ? "Tienes un pago pendiente" : "Se acerca la fecha de pago",
-        `<p>Importe mensual: <strong>${eur(s.monthlyAmount)}</strong> (${count} comunidades).</p>
+        `<p>Importe anual: <strong>${eur(s.annualAmount)}</strong> (${count} comunidades).</p>
          <p>Fecha de cobro: <strong>${escapeHtml(s.currentDue)}</strong>.</p>
          <p>Si ya lo has abonado, ignora este mensaje: lo registraremos en breve.</p>`,
       ),

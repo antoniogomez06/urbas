@@ -86,6 +86,7 @@ export async function updateCommunity(form: FormData) {
     .update({
       name,
       address: str(form, "address", 200) || null,
+      rules: str(form, "rules", 2000) || null,
       max_active_reservations: maxRes,
       cancel_min_hours: cancelH,
     })
@@ -276,7 +277,7 @@ export async function setCommunityFee(form: FormData) {
   const fee = Number(str(form, "fee", 10).replace(",", "."));
   if (!isUuid(community) || !Number.isFinite(fee) || fee < 0 || fee > 100000) fail(form, "El precio no es válido.");
   const supabase = await createClient();
-  const { error } = await supabase.from("community_fees").upsert({ community_id: community, monthly_fee: fee });
+  const { error } = await supabase.from("community_fees").upsert({ community_id: community, annual_fee: fee });
   back(safePath(form.get("path")), error?.message);
 }
 
@@ -304,15 +305,18 @@ export async function saveBilling(form: FormData) {
   const manager = str(form, "manager");
   const price = money(form, "price");
   const day = Number(str(form, "billing_day", 2));
+  const month = Number(str(form, "billing_month", 2));
   const start = str(form, "start_date", 10);
   if (!isUuid(manager) || Number.isNaN(price)) fail(form, "Datos no válidos.");
   if (!Number.isInteger(day) || day < 1 || day > 28) fail(form, "El día de cobro debe estar entre 1 y 28.");
+  if (!Number.isInteger(month) || month < 1 || month > 12) fail(form, "Mes de cobro no válido.");
   if (!isDate(start)) fail(form, "Fecha de inicio no válida.");
   const supabase = await createClient();
   const { error } = await supabase.from("manager_billing").upsert({
     manager_id: manager,
     price_per_community: price,
     billing_day: day,
+    billing_month: month,
     start_date: start,
     active: form.get("active") === "on",
   });
@@ -321,8 +325,8 @@ export async function saveBilling(form: FormData) {
 
 export async function recordPayment(form: FormData) {
   const manager = str(form, "manager");
-  const month = str(form, "period_month", 7);
-  const period = /^d{4}-(0[1-9]|1[0-2])$/.test(month) ? `${month}-01` : "";
+  const year = str(form, "period_year", 4);
+  const period = /^20\d{2}$/.test(year) ? `${year}-01-01` : "";
   const amount = money(form, "amount");
   const paidAt = str(form, "paid_at", 10);
   if (!isUuid(manager) || !isDate(period) || !period.endsWith("-01") || Number.isNaN(amount) || !isDate(paidAt))
@@ -355,4 +359,31 @@ export async function setCommunityManager(form: FormData) {
   const email = str(form, "email", 254).toLowerCase();
   if (!isUuid(community) || !email) fail(form, "Datos no válidos.");
   await rpc(form, "set_community_manager", { p_community: community, p_email: email });
+}
+
+// ---------- Lista de espera y notificaciones ----------
+
+export async function joinWaitlist(form: FormData) {
+  const court = str(form, "court");
+  const start = str(form, "start", 40);
+  if (!isUuid(court) || Number.isNaN(Date.parse(start))) fail(form, "Datos no válidos.");
+  await rpc(form, "join_waitlist", { p_court: court, p_start: new Date(start).toISOString() });
+}
+
+export async function leaveWaitlist(form: FormData) {
+  const id = str(form, "id");
+  if (!isUuid(id)) fail(form, "Entrada no válida.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("waitlist").delete().eq("id", id);
+  back(safePath(form.get("path")), error?.message);
+}
+
+export async function markNotificationsRead(form: FormData) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .is("read_at", null);
+  revalidatePath("/", "layout");
+  back(safePath(form.get("path"), "/notifications"), error?.message);
 }

@@ -1,12 +1,17 @@
 import Link from "next/link";
-import { BarChart3, Building2, LayoutDashboard, LogOut, Settings, ShieldCheck } from "lucide-react";
+import { BarChart3, Bell, Building2, LayoutDashboard, LogOut, Settings, ShieldCheck } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 
 const link =
   "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { profile } = await requireUser();
+  const { supabase, user, profile } = await requireUser();
+  const { count: unread } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .is("read_at", null);
   const isManager = profile.global_role !== "user";
   const isSuper = profile.global_role === "super_admin";
   const initial = (profile.full_name ?? profile.email).charAt(0).toUpperCase();
@@ -40,6 +45,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             )}
           </nav>
           <div className="flex items-center gap-1">
+            <Link href="/notifications" className={`${link} relative`} aria-label={`Notificaciones${unread ? ` (${unread} sin leer)` : ""}`}>
+              <Bell size={16} />
+              {!!unread && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                  {unread > 9 ? "9+" : unread}
+                </span>
+              )}
+            </Link>
             <Link href="/settings" className={link} aria-label="Ajustes">
               {profile.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element

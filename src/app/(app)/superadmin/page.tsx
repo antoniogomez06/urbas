@@ -13,6 +13,7 @@ import { todayIn } from "@/lib/time";
 export const metadata: Metadata = { title: "SuperAdmin · Urbas" };
 
 const TZ = "Europe/Madrid";
+const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const pct = (n: number) => `${Math.round(n)} %`;
 
 const STATE_BADGE: Record<BillingState, { text: string; cls: string }> = {
@@ -70,11 +71,11 @@ export default async function SuperAdminPage({ searchParams }: { searchParams: P
     return { m, owned, billing, pays, summary };
   });
 
-  const mrr = rows.reduce((a, r) => a + (r.billing?.active ? r.summary?.monthlyAmount ?? 0 : 0), 0);
+  const annualRevenue = rows.reduce((a, r) => a + (r.billing?.active ? r.summary?.annualAmount ?? 0 : 0), 0);
   const collectedMonth = (payments ?? []).filter((p) => p.paid_at.slice(0, 7) === today.slice(0, 7)).reduce((a, p) => a + Number(p.amount), 0);
   const collectedYear = (payments ?? []).filter((p) => p.paid_at.slice(0, 4) === today.slice(0, 4)).reduce((a, p) => a + Number(p.amount), 0);
   const overdueRows = rows.filter((r) => r.summary?.state === "overdue");
-  const overdueAmount = overdueRows.reduce((a, r) => a + r.summary!.overdue.length * r.summary!.monthlyAmount, 0);
+  const overdueAmount = overdueRows.reduce((a, r) => a + r.summary!.overdue.length * r.summary!.annualAmount, 0);
   const totalRes = (stats ?? []).reduce((a: number, s: StatRow) => a + Number(s.reservations), 0);
 
   // Altas de usuarios por mes (últimos 6)
@@ -96,7 +97,7 @@ export default async function SuperAdminPage({ searchParams }: { searchParams: P
     .sort((a, b) => b.price - a.price);
 
   const revenueBars = rows
-    .map((r) => ({ label: r.m.full_name ?? r.m.email, value: r.summary?.monthlyAmount ?? 0, display: eur(r.summary?.monthlyAmount ?? 0) }))
+    .map((r) => ({ label: r.m.full_name ?? r.m.email, value: r.summary?.annualAmount ?? 0, display: eur(r.summary?.annualAmount ?? 0) }))
     .sort((a, b) => b.value - a.value);
 
   return (
@@ -118,10 +119,10 @@ export default async function SuperAdminPage({ searchParams }: { searchParams: P
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Ingresos recurrentes (MRR)" value={eur(mrr)} icon={<TrendingUp size={22} />} tone="emerald" hint={`ARR estimado ${eur(mrr * 12)}`} />
+        <StatCard label="Ingresos anuales contratados" value={eur(annualRevenue)} icon={<TrendingUp size={22} />} tone="emerald" hint={`Equivale a ${eur(annualRevenue / 12)}/mes`} />
         <StatCard label="Cobrado este mes" value={eur(collectedMonth)} icon={<Wallet size={22} />} tone="emerald" hint={`Este año: ${eur(collectedYear)}`} />
         <StatCard label="Pendiente de cobro" value={eur(overdueAmount)} icon={<Euro size={22} />} tone={overdueAmount ? "rose" : "emerald"} hint={`${overdueRows.length} administrador(es)`} />
-        <StatCard label="Ingreso medio por comunidad" value={eur(communities?.length ? mrr / communities.length : 0)} icon={<Building2 size={22} />} tone="sky" />
+        <StatCard label="Ingreso anual medio por comunidad" value={eur(communities?.length ? annualRevenue / communities.length : 0)} icon={<Building2 size={22} />} tone="sky" />
         <StatCard label="Administradores de fincas" value={managers.length} icon={<UserCog size={22} />} />
         <StatCard label="Comunidades" value={communities?.length ?? 0} icon={<Building2 size={22} />} tone="sky" />
         <StatCard label="Usuarios" value={users?.length ?? 0} icon={<Users size={22} />} tone="amber" />
@@ -129,7 +130,7 @@ export default async function SuperAdminPage({ searchParams }: { searchParams: P
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Ingresos por administrador (mensual)">
+        <Panel title="Ingresos por administrador (anual)">
           <HBars data={revenueBars} empty="Aún no hay administradores." />
         </Panel>
         <Panel title="Altas de usuarios (últimos 6 meses)">
@@ -153,7 +154,7 @@ export default async function SuperAdminPage({ searchParams }: { searchParams: P
                     </p>
                   </div>
                   <div className="flex items-center gap-3 text-sm">
-                    <span className="font-semibold tabular-nums">{summary ? eur(summary.monthlyAmount) : "Sin tarifa"} / mes</span>
+                    <span className="font-semibold tabular-nums">{summary ? eur(summary.annualAmount) : "Sin tarifa"} / año</span>
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${summary ? badge.cls : STATE_BADGE.inactive.cls}`}>
                       {summary ? badge.text : "Sin configurar"}
                     </span>
@@ -167,12 +168,22 @@ export default async function SuperAdminPage({ searchParams }: { searchParams: P
                       <input type="hidden" name="path" value="/superadmin" />
                       <input type="hidden" name="manager" value={m.id} />
                       <div>
-                        <label className={label}>Precio por comunidad/mes (€)</label>
+                        <label className={label}>Precio por comunidad al año (€)</label>
                         <input name="price" inputMode="decimal" required defaultValue={billing?.price_per_community ?? 0} className={input} />
                       </div>
                       <div>
-                        <label className={label}>Día de cobro (1–28)</label>
+                        <label className={label}>Fecha de cobro anual (día)</label>
                         <input type="number" name="billing_day" min={1} max={28} required defaultValue={billing?.billing_day ?? 1} className={input} />
+                      </div>
+                      <div>
+                        <label className={label}>Mes de cobro</label>
+                        <select name="billing_month" defaultValue={billing?.billing_month ?? 1} className={input}>
+                          {MONTHS.map((m, i) => (
+                            <option key={m} value={i + 1}>
+                              {m}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                       <div>
                         <label className={label}>Inicio del contrato</label>
@@ -211,12 +222,12 @@ export default async function SuperAdminPage({ searchParams }: { searchParams: P
                       <input type="hidden" name="path" value="/superadmin" />
                       <input type="hidden" name="manager" value={m.id} />
                       <div>
-                        <label className={label}>Mes que cubre</label>
-                        <input type="month" required defaultValue={today.slice(0, 7)} className={input} name="period_month" />
+                        <label className={label}>Año que cubre</label>
+                        <input type="number" name="period_year" required min={2020} max={2100} defaultValue={today.slice(0, 4)} className={input} />
                       </div>
                       <div>
                         <label className={label}>Importe (€)</label>
-                        <input name="amount" inputMode="decimal" required defaultValue={summary?.monthlyAmount ?? 0} className={input} />
+                        <input name="amount" inputMode="decimal" required defaultValue={summary?.annualAmount ?? 0} className={input} />
                       </div>
                       <div>
                         <label className={label}>Fecha de pago</label>
@@ -237,14 +248,17 @@ export default async function SuperAdminPage({ searchParams }: { searchParams: P
 
                     <h3 className="mb-2 mt-6 font-medium">Historial</h3>
                     {summary?.overdue.length ? (
-                      <p className="mb-2 text-xs text-red-600">Meses sin pagar: {summary.overdue.map((p) => p.slice(0, 7)).join(", ")}</p>
+                      <p className="mb-2 text-xs text-red-600">Años sin pagar: {summary.overdue.map((p) => p.slice(0, 4)).join(", ")}</p>
                     ) : null}
                     <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-800">
                       {pays.map((p) => (
                         <li key={p.id} className="flex items-center justify-between gap-2 py-1.5">
                           <span>
-                            {p.period.slice(0, 7)} · {eur(Number(p.amount))}
-                            <span className="text-slate-500"> · {p.paid_at}{p.method ? ` · ${p.method}` : ""}</span>
+                            Año {p.period.slice(0, 4)} · {eur(Number(p.amount))}
+                            <span className="text-slate-500"> · {p.paid_at}{p.method ? ` · ${p.method}` : ""} · </span>
+                            <a href={`/api/receipts/${p.id}`} target="_blank" rel="noreferrer" className="font-medium text-indigo-600 hover:underline">
+                              Recibo PDF
+                            </a>
                           </span>
                           <form action={deletePayment}>
                             <input type="hidden" name="path" value="/superadmin" />
@@ -273,7 +287,7 @@ export default async function SuperAdminPage({ searchParams }: { searchParams: P
                 <th className="pb-2 font-medium">Vecinos</th>
                 <th className="pb-2 font-medium">Reservas 30d</th>
                 <th className="pb-2 font-medium">Ocupación</th>
-                <th className="pb-2 text-right font-medium">Ingreso/mes</th>
+                <th className="pb-2 text-right font-medium">Ingreso/año</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800">

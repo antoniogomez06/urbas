@@ -34,8 +34,9 @@ Variables necesarias (ver `.env.example`):
 
 - Reservas por franjas, con tipos de pista/espacio (pádel, tenis, fútbol, barbacoa, sala común…), fotos y horas de descanso por comunidad.
 - Estadísticas personales de tiempo jugado (semana/mes/año/todo y por deporte; excluye barbacoa y sala común).
-- Panel del administrador de fincas: métricas de ocupación, reservas, ingresos por comunidad, margen y fechas de pago.
-- Panel SuperAdmin: MRR, cobros, impagos, tarifa por administrador, registro manual de pagos e ingresos por comunidad.
+- Panel del administrador de fincas: métricas de ocupación, reservas, ingresos anuales por comunidad, margen y fecha del próximo cobro anual.
+- Panel SuperAdmin: ingresos anuales, cobros, impagos, tarifa anual por administrador, registro manual de pagos con recibo PDF e ingresos por comunidad.
+- Lista de espera, notificaciones en la app y normas de cada comunidad.
 - Recordatorios por email 24 h antes de cada reserva (solo si el usuario los acepta) y avisos de pago a administradores.
 
 ## Tareas programadas

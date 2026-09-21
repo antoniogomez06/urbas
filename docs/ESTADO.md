@@ -5,10 +5,10 @@ Repositorio: https://github.com/antoniogomez06/portfolio-urbas
 
 ## Stack y servicios
 
-- Next.js 16 (App Router, `proxy.ts` en lugar de middleware), TypeScript, Tailwind, lucide-react.
+- Next.js 16 (App Router, `proxy.ts` en lugar de middleware), TypeScript, Tailwind, lucide-react, pdf-lib.
 - Supabase: proyecto `portfolio-urbas` (ref `uqebulcpndscscpboppq`, región eu-central-1). Auth con Google, Postgres con RLS, Storage (bucket `court-images`).
 - Despliegue previsto: Vercel (plan Pro por uso comercial). Aún no desplegado.
-- Emails: Resend, **pendiente** (requiere dominio propio verificado; sin él solo envía al propio dueño de la cuenta).
+- Emails: Resend, **pospuesto** (requiere dominio propio verificado; sin él solo envía al propio dueño de la cuenta).
 
 ## Roles
 
@@ -21,43 +21,49 @@ Repositorio: https://github.com/antoniogomez06/portfolio-urbas
 
 Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y horas mínimas de cancelación configurables por comunidad.
 
+## Facturación (ANUAL)
+
+- Cada administrador tiene un **precio anual por comunidad** acordado con el SuperAdmin (`manager_billing`: precio, día y mes de cobro, inicio de contrato, activo).
+- Importe anual = precio × nº de comunidades del administrador.
+- Los pagos se registran a mano (`payments`); cada pago cubre un año (`period` = `YYYY-01-01`) y tiene número correlativo. Recibo PDF en `/api/receipts/[id]` (solo SuperAdmin y el propio administrador). Es un justificante de pago, no una factura. Datos del emisor opcionales por variables `RECEIPT_ISSUER_*`.
+- Estados: al día, próximo, vence pronto (≤ 30 días), impagado. Avisos en el panel y, cuando haya email, por correo.
+- El precio que el administrador cobra a cada comunidad (`community_fees.annual_fee`) es privado: solo administrador y SuperAdmin.
+
 ## Funcionalidades hechas
 
 - Login con Google, rutas protegidas (`src/proxy.ts`), cabeceras de seguridad (CSP, HSTS…).
-- Reservas por franjas fijas por pista, sin solapes (restricción de exclusión en BD), bloqueos temporales, horas de descanso por comunidad.
-- Tipos de pista con selector agrupado (pádel, tenis, fútbol, barbacoa, sala común…), fotos opcionales.
+- Reservas por franjas fijas por pista, sin solapes (restricción de exclusión en BD), bloqueos temporales (cancelan las reservas afectadas y avisan), horas de descanso por comunidad.
+- Tipos de pista con selector agrupado, fotos opcionales.
+- Normas de la comunidad (texto que ven los vecinos antes de reservar).
+- Lista de espera: en una franja ocupada, "Avisarme"; si se cancela, el vecino recibe una notificación en la app (máx. 10 listas activas por usuario).
+- Notificaciones dentro de la app (`/notifications`, campana con contador): franja liberada y reserva cancelada por otra persona.
 - Estadísticas del vecino (`/stats`): semana/mes/año/todo, por deporte, excluye barbacoa y sala común.
-- Panel de gestión de comunidad (`/c/[id]/manage`), panel del administrador (`/admin`), panel SuperAdmin (`/superadmin`).
-- Facturación: precio por comunidad al mes acordado con cada administrador (tabla `manager_billing`), pagos registrados a mano (`payments`), MRR, impagos, avisos. Precio que el administrador cobra a cada comunidad en `community_fees` (solo administrador y SuperAdmin).
-- Recordatorios por email 24 h antes (opt-in) y avisos de pago: código hecho en `/api/cron/reminders` (cron horario en `vercel.json`), **sin activar**.
+- Paneles: gestión de comunidad (`/c/[id]/manage`), administrador (`/admin`), SuperAdmin (`/superadmin`).
+- Recordatorios por email 24 h antes (opt-in) y avisos de cobro anual: código en `/api/cron/reminders` (cron horario en `vercel.json`), **sin activar**.
 
 ## Migraciones (`supabase/migrations`)
 
-`0001_init.sql` esquema base, RLS y RPCs · `0002_restrict_member_visibility.sql` privacidad de vecinos · `0003_features.sql` deportes, descanso, precios, facturación, recordatorios, imágenes. Las tres ya están aplicadas en Supabase.
+`0001_init` esquema base, RLS, RPCs · `0002_restrict_member_visibility` privacidad · `0003_features` deportes, descanso, precios, facturación, recordatorios, imágenes · `0004_annual_billing_rules_waitlist` facturación anual, normas, lista de espera, notificaciones, recibos. Todas aplicadas en Supabase.
 
 ## Decisiones de diseño
 
-- Los vecinos solo ven su propio perfil; nombres y emails solo los ven quienes gestionan la comunidad.
-- El código de acceso solo lo lee quien gestiona (función `get_join_code`); se puede regenerar.
+- Los vecinos solo ven su propio perfil y membresía; nombres y emails solo los ven quienes gestionan la comunidad.
+- El código de acceso solo lo lee quien gestiona (`get_join_code`); se puede regenerar.
 - Toda escritura sensible pasa por funciones de Postgres que validan permisos; el rol global no es editable desde el cliente.
 - Las horas se calculan en la zona horaria de la comunidad (por defecto Europe/Madrid).
-- Pagos manuales de momento; Stripe descartado por ahora.
+- Pagos manuales; Stripe descartado por ahora. Reservas recurrentes descartadas.
 
-## Pendiente (acordado)
+## Pendiente
 
-1. Avisar por email al vecino cuando se cancela su reserva (p. ej. por un bloqueo). *Depende del dominio de email.*
-2. Lista de espera para franjas ocupadas, con aviso si se libera.
-3. Normas de la comunidad visibles antes de reservar.
-4. Recibos en PDF por cada pago registrado.
-5. Activar emails: comprar dominio, verificarlo en Resend y configurar variables.
-6. Desplegar en Vercel y añadir la URL de producción a Supabase (Redirect URLs) y a Google (orígenes y redirecciones autorizadas).
-7. Prueba completa con dos cuentas (administrador y vecino) y datos reales.
-
-Descartado: reservas recurrentes, cobro con Stripe (por ahora).
+1. **Emails** (cuando se compre dominio): verificar dominio en Resend, configurar variables, y extender el cron para enviar también el email de cancelación y de franja liberada (hoy solo hay notificación en la app).
+2. Desplegar en Vercel y añadir la URL de producción a Supabase (Redirect URLs) y a Google (orígenes y redirecciones autorizadas).
+3. Prueba completa en el navegador con dos cuentas (administrador y vecino) y datos reales. Lo construido hasta ahora está probado a nivel de base de datos, pero no de interfaz.
+4. Rellenar `RECEIPT_ISSUER_*` con los datos fiscales reales antes de emitir recibos a clientes.
+5. Ideas sin decidir: avisos de fin de contrato, exportar métricas a CSV.
 
 ## Variables de entorno (ver `.env.example`)
 
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, y solo servidor: `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`. Nunca se versionan (`.env*` en `.gitignore`).
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, y solo servidor: `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `RECEIPT_ISSUER_NAME`, `RECEIPT_ISSUER_TAX_ID`, `RECEIPT_ISSUER_ADDRESS`. Nunca se versionan (`.env*` en `.gitignore`).
 
 ## Convenciones
 
