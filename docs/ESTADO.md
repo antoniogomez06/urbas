@@ -32,6 +32,8 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 ## Funcionalidades hechas
 
 - Autenticación: registro e inicio de sesión con correo y contraseña (nombre, verificación por correo, recuperación de contraseña, reenvío de verificación, mostrar/ocultar contraseña, cambio de nombre y contraseña en Ajustes) y con Google. Detalles y pasos de configuración en `docs/AUTH_SETUP.md`. Mensajes de error por códigos (`lib/auth-messages.ts`), sin texto libre en URLs; respuestas que no revelan si un correo está registrado; al cambiar la contraseña se cierran las otras sesiones.
+- Tema claro / oscuro / sistema: selector en Ajustes y botón rápido en la cabecera y en las pantallas de acceso; se guarda en el dispositivo (`components/theme.ts`) y se aplica antes de pintar para evitar parpadeos. El modo oscuro usa la clase `dark` (variante de Tailwind personalizada en `globals.css`).
+- Formularios de acceso (`components/AuthForms.tsx`) conservan lo escrito si hay un error (sin poner datos en la URL). Botón "Eliminar mi cuenta" con confirmación por correo.
 - Rutas protegidas (`src/proxy.ts`), cabeceras de seguridad (CSP, HSTS…).
 - Reservas por franjas fijas por pista, sin solapes (restricción de exclusión en BD), bloqueos temporales (cancelan las reservas afectadas y avisan), horas de descanso por comunidad.
 - Tipos de pista con selector agrupado, fotos opcionales.
@@ -52,7 +54,7 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 
 ## Migraciones (`supabase/migrations`)
 
-`0001_init` esquema base, RLS, RPCs · `0002_restrict_member_visibility` privacidad · `0003_features` deportes, descanso, precios, facturación, recordatorios, imágenes · `0004_annual_billing_rules_waitlist` facturación anual, normas, lista de espera, notificaciones, recibos. Todas aplicadas en Supabase.
+`0001_init` esquema base, RLS, RPCs · `0002_restrict_member_visibility` privacidad · `0003_features` deportes, descanso, precios, facturación, recordatorios, imágenes · `0004_annual_billing_rules_waitlist` facturación anual, normas, lista de espera, notificaciones, recibos. `0005_delete_account`: **pendiente de aplicar a mano**. Las demás, aplicadas en Supabase.
 
 ## Decisiones de diseño
 
@@ -66,7 +68,7 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 
 0. **Móvil / PWA: hecho** (ver abajo). Falta comprobarlo en el móvil real con las pantallas con sesión (no se pudieron abrir en automático por el login de Google) y probar la instalación en HTTPS tras desplegar.
 0b. **Configurar Supabase para el registro con correo** (ver `docs/AUTH_SETUP.md`): activar proveedor Email y confirmación, Site URL / Redirect URLs, pegar las plantillas de `docs/email-templates/`. Sin SMTP propio (dominio) la verificación solo llega a miembros de la organización de Supabase: hasta entonces, Google funciona para todos y se puede desactivar "Confirm email" para demos.
-0c. **Política de privacidad** (`/privacidad`) es un borrador: completar los datos del responsable y hacerla revisar. Falta también "eliminar mi cuenta" (requiere función SQL) y CAPTCHA en registro.
+0c. **Política de privacidad** (`/privacidad`) es un borrador: completar los datos del responsable y hacerla revisar. **Aplicar `supabase/migrations/0005_delete_account.sql`** en el SQL Editor de Supabase (habilita "Eliminar mi cuenta"; sin ella el botón da error genérico). El CAPTCHA (Turnstile) está implementado pero apagado hasta configurar la clave: ver `docs/AUTH_SETUP.md` (el orden importa).
 1. **Emails** (cuando se compre dominio): verificar dominio en Resend, configurar variables, y extender el cron para enviar también el email de cancelación y de franja liberada (hoy solo hay notificación en la app).
 2. Desplegar en Vercel y añadir la URL de producción a Supabase (Redirect URLs) y a Google (orígenes y redirecciones autorizadas).
 3. Prueba completa en el navegador con dos cuentas (administrador y vecino) y datos reales. Lo construido hasta ahora está probado a nivel de base de datos, pero no de interfaz.

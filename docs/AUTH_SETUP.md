@@ -47,8 +47,25 @@ Mientras no haya dominio:
 - Para una demo con terceros puedes **desactivar temporalmente "Confirm email"**: el registro entra directo, sin correo.
   Vuelve a activarlo antes de lanzar.
 
-## 5. Seguridad recomendada
+## 5. CAPTCHA (Cloudflare Turnstile) — opcional, recomendado en producción
+
+El código ya lo soporta en registro, inicio de sesión, recuperación de contraseña, reenvío de verificación y cambio de contraseña. Solo actúa si defines la clave.
+
+**Orden importante** (si lo haces al revés, nadie podrá entrar):
+
+1. En Cloudflare (dash.cloudflare.com → Turnstile, es gratis) crea un widget y añade tus dominios (`localhost` para desarrollo y tu dominio de producción). Copia la **Site key** y la **Secret key**.
+2. Pon la Site key en `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (en `.env.local` y en Vercel) y **redespliega** (es una variable pública que se incrusta al compilar).
+3. Solo entonces, en Supabase → **Authentication → Attack Protection**, activa CAPTCHA, elige Turnstile y pega la Secret key.
+
+Para desarrollar sin bloqueos, Cloudflare ofrece claves de prueba que siempre pasan (documentadas en su sección de "testing"). Si algún día desactivas el CAPTCHA en Supabase, quita también la variable.
+
+## 6. Eliminar cuenta
+
+El botón "Eliminar mi cuenta" (Ajustes) llama a la función SQL `delete_my_account`, definida en `supabase/migrations/0005_delete_account.sql`.
+**Hay que ejecutar ese archivo una vez** en Supabase (SQL Editor). Hasta entonces el botón mostrará un error genérico.
+La función se niega a borrar superAdmins, administradores con comunidades a su cargo y cuentas con pagos registrados.
+
+## 7. Seguridad recomendada
 
 - **Authentication → Rate Limits**: revisa los límites de registro e inicio de sesión.
-- **Attack Protection → CAPTCHA** (Cloudflare Turnstile o hCaptcha): recomendable en producción para frenar registros automáticos.
 - **Leaked password protection** (comprobación contra contraseñas filtradas): disponible en planes de pago de Supabase.

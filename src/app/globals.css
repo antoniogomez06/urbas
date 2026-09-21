@@ -1,7 +1,17 @@
 @import "tailwindcss";
 
+/* El modo oscuro se activa con la clase "dark" en <html> (elección del usuario o del sistema). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-sans: var(--font-geist-sans);
+}
+
+:root {
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
 }
 
 body {

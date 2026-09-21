@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MailCheck } from "lucide-react";
 import { Alert, Notice } from "@/components/Alert";
+import { Captcha } from "@/components/Captcha";
 import { SubmitButton } from "@/components/SubmitButton";
 import { card } from "@/components/ui";
 import { resendVerification } from "@/app/auth/actions";
@@ -38,8 +39,9 @@ export default async function CheckEmailPage({ searchParams }: { searchParams: P
       </div>
 
       {email && (
-        <form action={resendVerification}>
+        <form action={resendVerification} className="space-y-3">
           <input type="hidden" name="email" value={email} />
+          <Captcha />
           <SubmitButton className="w-full" pending="Enviando…">
             Reenviar correo
           </SubmitButton>

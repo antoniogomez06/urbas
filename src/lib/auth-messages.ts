@@ -19,6 +19,10 @@ export const AUTH_ERRORS: Record<string, string> = {
   oauth: "No se pudo iniciar sesión con Google. Inténtalo de nuevo.",
   auth: "No se pudo iniciar sesión. Inténtalo de nuevo.",
   rate: "Demasiados intentos. Espera unos minutos antes de volver a intentarlo.",
+  captcha: "No hemos podido comprobar que eres una persona. Inténtalo de nuevo.",
+  confirm: "Escribe tu correo exactamente como aparece para confirmar.",
+  owns: "Tienes comunidades a tu cargo. Pide que las reasignen antes de eliminar tu cuenta.",
+  protected: "Esta cuenta no se puede eliminar desde la aplicación.",
   generic: "Ha ocurrido un error. Inténtalo de nuevo.",
 };
 
@@ -29,7 +33,14 @@ export const AUTH_NOTICES: Record<string, string> = {
   name_saved: "Nombre actualizado.",
   pw_reset_needed: "Te hemos enviado un correo para que crees tu contraseña.",
   verified: "Correo verificado. Ya puedes iniciar sesión.",
+  deleted: "Tu cuenta y tus datos se han eliminado.",
 };
 
 export const authError = (code?: string | string[]) => (typeof code === "string" ? AUTH_ERRORS[code] : undefined);
 export const authNotice = (code?: string | string[]) => (typeof code === "string" ? AUTH_NOTICES[code] : undefined);
+
+/** Resultado de las acciones de acceso: el error (código) y lo escrito, para no perderlo al fallar. */
+export interface AuthState {
+  error?: string;
+  values?: { name?: string; email?: string };
+}

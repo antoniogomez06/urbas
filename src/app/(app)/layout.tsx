@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Building2, LogOut } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { BottomNav, TopNav, type NavItem } from "@/components/Nav";
+import { ThemeToggleButton } from "@/components/ThemeToggle";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, profile } = await requireUser();
@@ -33,7 +34,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             Urbas
           </Link>
           <TopNav items={items} />
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
+            <ThemeToggleButton />
             {profile.avatar_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={profile.avatar_url} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full" />

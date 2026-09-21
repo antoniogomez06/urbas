@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import { Bell, BellOff, KeyRound } from "lucide-react";
+import { Bell, BellOff, KeyRound, TriangleAlert } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { Alert, Notice } from "@/components/Alert";
+import { Captcha } from "@/components/Captcha";
 import { PasswordInput } from "@/components/PasswordInput";
 import { SubmitButton } from "@/components/SubmitButton";
+import { ThemeSelector } from "@/components/ThemeToggle";
 import { btn, btnSecondary, card, h2, input, label } from "@/components/ui";
 import { setEmailReminders } from "@/app/actions";
-import { changePassword, sendPasswordSetupLink, updateName } from "@/app/auth/actions";
+import { changePassword, deleteAccount, sendPasswordSetupLink, updateName } from "@/app/auth/actions";
 import { authError, authNotice } from "@/lib/auth-messages";
 
 export const metadata: Metadata = { title: "Ajustes · Urbas" };
@@ -27,6 +29,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <Alert error={authError(sp.e) ?? sp.error} />
         <Notice message={authNotice(sp.m)} />
       </div>
+
+      <section className={card}>
+        <h2 className={h2}>Apariencia</h2>
+        <p className="mb-3 text-sm text-slate-500">Elige el modo claro o el oscuro. &ldquo;Sistema&rdquo; sigue el ajuste de tu dispositivo.</p>
+        <ThemeSelector />
+      </section>
 
       <section className={card}>
         <h2 className={h2}>Perfil</h2>
@@ -51,6 +59,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <PasswordInput name="current" text="Contraseña actual" autoComplete="current-password" />
             <PasswordInput name="password" text="Nueva contraseña" autoComplete="new-password" hint="Mínimo 8 caracteres, con letras y números." />
             <PasswordInput name="confirm" text="Repite la nueva contraseña" autoComplete="new-password" />
+            <Captcha />
             <SubmitButton pending="Guardando…">Cambiar contraseña</SubmitButton>
           </form>
         ) : (
@@ -58,7 +67,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <p className="text-sm text-slate-500">
               Tu cuenta usa el acceso con Google. Si quieres poder entrar también con correo y contraseña, te enviamos un enlace para crearla.
             </p>
-            <form action={sendPasswordSetupLink}>
+            <form action={sendPasswordSetupLink} className="space-y-3">
+              <Captcha />
               <button className={btnSecondary}>Enviarme el enlace</button>
             </form>
           </div>
@@ -78,6 +88,26 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             {on ? "Activados" : "Desactivados"}
           </span>
           <button className={on ? btnSecondary : btn}>{on ? "Desactivar" : "Activar recordatorios"}</button>
+        </form>
+      </section>
+
+      <section className="rounded-xl border border-red-200 bg-white p-5 shadow-sm dark:border-red-900 dark:bg-slate-900">
+        <h2 className={`${h2} flex items-center gap-2 text-red-700 dark:text-red-400`}>
+          <TriangleAlert size={18} /> Eliminar mi cuenta
+        </h2>
+        <p className="mb-4 text-sm text-slate-500">
+          Se borrarán tu perfil, tus reservas, tus listas de espera y tus notificaciones, y saldrás de todas tus comunidades. No se puede deshacer.
+        </p>
+        <form action={deleteAccount} className="space-y-3">
+          <div>
+            <label htmlFor="confirm" className={label}>
+              Para confirmar, escribe tu correo: <strong className="break-all">{profile.email}</strong>
+            </label>
+            <input id="confirm" name="confirm" type="email" required autoComplete="off" className={input} />
+          </div>
+          <SubmitButton pending="Eliminando…" className="!bg-red-600 hover:!bg-red-700">
+            Eliminar cuenta definitivamente
+          </SubmitButton>
         </form>
       </section>
     </div>
