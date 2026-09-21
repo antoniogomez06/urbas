@@ -55,6 +55,7 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 
 ## Pendiente
 
+0. **PRIORIDAD (siguiente sesión): versión móvil y PWA.** La app es web (sin descarga), pero el diseño adaptable no se ha probado en un móvil. Hacer: revisar cada pantalla en ancho móvil con capturas; rehacer el menú superior para móvil (barra inferior de iconos); reservas cómodas con el dedo (selector de días/pistas); tablas de administrador/superAdmin como tarjetas en móvil; formularios de gestión más compactos; convertirla en PWA instalable (manifiesto, iconos, "Añadir a pantalla de inicio").
 1. **Emails** (cuando se compre dominio): verificar dominio en Resend, configurar variables, y extender el cron para enviar también el email de cancelación y de franja liberada (hoy solo hay notificación en la app).
 2. Desplegar en Vercel y añadir la URL de producción a Supabase (Redirect URLs) y a Google (orígenes y redirecciones autorizadas).
 3. Prueba completa en el navegador con dos cuentas (administrador y vecino) y datos reales. Lo construido hasta ahora está probado a nivel de base de datos, pero no de interfaz.
