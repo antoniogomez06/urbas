@@ -54,7 +54,7 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 
 ## Migraciones (`supabase/migrations`)
 
-`0001_init` esquema base, RLS, RPCs · `0002_restrict_member_visibility` privacidad · `0003_features` deportes, descanso, precios, facturación, recordatorios, imágenes · `0004_annual_billing_rules_waitlist` facturación anual, normas, lista de espera, notificaciones, recibos. `0005_delete_account`: **pendiente de aplicar a mano**. Las demás, aplicadas en Supabase.
+`0001_init` esquema base, RLS, RPCs · `0002_restrict_member_visibility` privacidad · `0003_features` deportes, descanso, precios, facturación, recordatorios, imágenes · `0004_annual_billing_rules_waitlist` facturación anual, normas, lista de espera, notificaciones, recibos. `0005_delete_account` eliminar la propia cuenta. Todas aplicadas en Supabase.
 
 ## Decisiones de diseño
 
@@ -71,7 +71,7 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
    - Configurar Supabase para el registro con correo (ver `docs/AUTH_SETUP.md`): activar proveedor Email y confirmación, Site URL / Redirect URLs, pegar las plantillas de `docs/email-templates/`. Sin SMTP propio (dominio) la verificación solo llega a miembros de la organización de Supabase: hasta entonces, Google funciona para todos y se puede desactivar "Confirm email" para demos.
    - Activar el CAPTCHA (Turnstile): implementado pero apagado; el orden importa (clave pública + redespliegue, y luego activarlo en Supabase). Ver `docs/AUTH_SETUP.md`.
    - Política de privacidad (`/privacidad`): es un borrador; completar los datos del responsable y hacerla revisar.
-0c. **Migración `0005_delete_account.sql`** (habilita "Eliminar mi cuenta"): aplicar en Supabase; sin ella el botón da error genérico. Es lo siguiente a resolver, y después el despliegue en Vercel.
+0c. **Migración `0005_delete_account.sql`: aplicada** (21/09/2026) y verificada (función existente, sin permiso para `anon`). Lo siguiente es el despliegue en Vercel.
 1. **Emails** (cuando se compre dominio): verificar dominio en Resend, configurar variables, y extender el cron para enviar también el email de cancelación y de franja liberada (hoy solo hay notificación en la app).
 2. Desplegar en Vercel y añadir la URL de producción a Supabase (Redirect URLs) y a Google (orígenes y redirecciones autorizadas).
 3. Prueba completa en el navegador con dos cuentas (administrador y vecino) y datos reales. Lo construido hasta ahora está probado a nivel de base de datos, pero no de interfaz.
