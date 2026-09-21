@@ -7,7 +7,7 @@ Repositorio: https://github.com/antoniogomez06/portfolio-urbas
 
 - Next.js 16 (App Router, `proxy.ts` en lugar de middleware), TypeScript, Tailwind, lucide-react, pdf-lib.
 - Supabase: proyecto `portfolio-urbas` (ref `uqebulcpndscscpboppq`, región eu-central-1). Auth con Google, Postgres con RLS, Storage (bucket `court-images`).
-- Despliegue previsto: Vercel (plan Pro por uso comercial). Aún no desplegado.
+- Despliegue: Vercel, https://portfolio-urbas.vercel.app (desplegado el 21/09/2026 desde `main`; login con Google verificado en producción). Ahora en plan Hobby: pasar a Pro antes de uso comercial y de activar el cron horario.
 - Emails: Resend, **pospuesto** (requiere dominio propio verificado; sin él solo envía al propio dueño de la cuenta).
 
 ## Roles
@@ -73,7 +73,7 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
    - Política de privacidad (`/privacidad`): es un borrador; completar los datos del responsable y hacerla revisar.
 0c. **Migración `0005_delete_account.sql`: aplicada** (21/09/2026) y verificada (función existente, sin permiso para `anon`). Lo siguiente es el despliegue en Vercel.
 1. **Emails** (cuando se compre dominio): verificar dominio en Resend, configurar variables, y extender el cron para enviar también el email de cancelación y de franja liberada (hoy solo hay notificación en la app).
-2. Desplegar en Vercel y añadir la URL de producción a Supabase (Redirect URLs) y a Google (orígenes y redirecciones autorizadas).
+2. ~~Desplegar en Vercel y configurar Supabase/Google~~ **Hecho.** Falta: probar en un móvil real la instalación "Añadir a pantalla de inicio" desde la URL de producción.
 3. Prueba completa en el navegador con dos cuentas (administrador y vecino) y datos reales. Lo construido hasta ahora está probado a nivel de base de datos, pero no de interfaz.
 4. Rellenar `RECEIPT_ISSUER_*` con los datos fiscales reales antes de emitir recibos a clientes.
 5. Ideas sin decidir: avisos de fin de contrato, exportar métricas a CSV.
