@@ -67,8 +67,11 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 ## Pendiente
 
 0. **Móvil / PWA: hecho** (ver abajo). Falta comprobarlo en el móvil real con las pantallas con sesión (no se pudieron abrir en automático por el login de Google) y probar la instalación en HTTPS tras desplegar.
-0b. **Configurar Supabase para el registro con correo** (ver `docs/AUTH_SETUP.md`): activar proveedor Email y confirmación, Site URL / Redirect URLs, pegar las plantillas de `docs/email-templates/`. Sin SMTP propio (dominio) la verificación solo llega a miembros de la organización de Supabase: hasta entonces, Google funciona para todos y se puede desactivar "Confirm email" para demos.
-0c. **Política de privacidad** (`/privacidad`) es un borrador: completar los datos del responsable y hacerla revisar. **Aplicar `supabase/migrations/0005_delete_account.sql`** en el SQL Editor de Supabase (habilita "Eliminar mi cuenta"; sin ella el botón da error genérico). El CAPTCHA (Turnstile) está implementado pero apagado hasta configurar la clave: ver `docs/AUTH_SETUP.md` (el orden importa).
+0b. **APLAZADO (decidido, se hará más adelante, antes de lanzar a clientes):**
+   - Configurar Supabase para el registro con correo (ver `docs/AUTH_SETUP.md`): activar proveedor Email y confirmación, Site URL / Redirect URLs, pegar las plantillas de `docs/email-templates/`. Sin SMTP propio (dominio) la verificación solo llega a miembros de la organización de Supabase: hasta entonces, Google funciona para todos y se puede desactivar "Confirm email" para demos.
+   - Activar el CAPTCHA (Turnstile): implementado pero apagado; el orden importa (clave pública + redespliegue, y luego activarlo en Supabase). Ver `docs/AUTH_SETUP.md`.
+   - Política de privacidad (`/privacidad`): es un borrador; completar los datos del responsable y hacerla revisar.
+0c. **Migración `0005_delete_account.sql`** (habilita "Eliminar mi cuenta"): aplicar en Supabase; sin ella el botón da error genérico. Es lo siguiente a resolver, y después el despliegue en Vercel.
 1. **Emails** (cuando se compre dominio): verificar dominio en Resend, configurar variables, y extender el cron para enviar también el email de cancelación y de franja liberada (hoy solo hay notificación en la app).
 2. Desplegar en Vercel y añadir la URL de producción a Supabase (Redirect URLs) y a Google (orígenes y redirecciones autorizadas).
 3. Prueba completa en el navegador con dos cuentas (administrador y vecino) y datos reales. Lo construido hasta ahora está probado a nivel de base de datos, pero no de interfaz.
