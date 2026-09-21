@@ -194,7 +194,7 @@ export default async function CommunityPage({
                     )}
                     {s.state === "mine" && s.resId && (
                       <form action={cancelReservation} className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-emerald-600">Tuya</span>
+                        <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">Tuya</span>
                         <input type="hidden" name="path" value={path} />
                         <input type="hidden" name="id" value={s.resId} />
                         <button className={btnDanger}>Cancelar</button>
@@ -203,7 +203,7 @@ export default async function CommunityPage({
                     {s.state === "taken" &&
                       (s.waitId ? (
                         <form action={leaveWaitlist} className="flex items-center gap-2">
-                          <span className="flex items-center gap-1 text-xs font-medium text-amber-600">
+                          <span className="flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
                             <Hourglass size={12} /> En espera
                           </span>
                           <input type="hidden" name="path" value={path} />
@@ -221,10 +221,10 @@ export default async function CommunityPage({
                           </button>
                         </form>
                       ))}
-                    {s.state === "blocked" && <span className="text-xs text-amber-600">No disponible</span>}
+                    {s.state === "blocked" && <span className="text-xs text-amber-600 dark:text-amber-400">No disponible</span>}
                     {s.state === "past" && <span className="text-xs text-slate-400">Pasada</span>}
                     {s.state === "quiet" && (
-                      <span className="flex items-center gap-1 text-xs text-violet-600">
+                      <span className="flex items-center gap-1 text-xs text-violet-600 dark:text-violet-400">
                         <Moon size={12} /> Descanso
                       </span>
                     )}

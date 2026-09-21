@@ -278,7 +278,7 @@ export default async function SuperAdminPage({ searchParams }: { searchParams: P
       </section>
 
       <Panel title="Ingresos por comunidad">
-        <div className="overflow-x-auto">
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="text-xs uppercase text-slate-500">
               <tr>
@@ -311,6 +311,24 @@ export default async function SuperAdminPage({ searchParams }: { searchParams: P
             </tbody>
           </table>
         </div>
+        <ul className="space-y-3 md:hidden">
+          {perCommunity.map(({ c, price, s }) => (
+            <li key={c.id} className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{c.name}</p>
+                  <p className="truncate text-sm text-slate-500">{c.manager_id ? nameOf.get(c.manager_id) ?? "—" : "Sin asignar"}</p>
+                </div>
+                <p className="shrink-0 font-semibold tabular-nums">{eur(price)}/año</p>
+              </div>
+              <p className="mt-2 text-xs text-slate-500">
+                {s ? Number(s.members) : 0} vecinos · {s ? Number(s.reservations) : 0} reservas (30 d) ·{" "}
+                {s && Number(s.available_minutes) ? pct((Number(s.booked_minutes) / Number(s.available_minutes)) * 100) : "—"} ocupación
+              </p>
+            </li>
+          ))}
+          {!perCommunity.length && <li className="text-sm text-slate-500">Todavía no hay comunidades.</li>}
+        </ul>
       </Panel>
 
       <section className={`${card} max-w-lg`}>

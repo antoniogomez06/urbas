@@ -145,7 +145,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <Panel title="Tus comunidades">
         {stats.length ? (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="text-xs uppercase text-slate-500">
                 <tr>
@@ -180,6 +181,36 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               </tbody>
             </table>
           </div>
+          <ul className="space-y-3 md:hidden">
+            {stats.map((s: { community_id: string; name: string; members: number; courts: number; reservations: number; booked_minutes: number; available_minutes: number }) => (
+              <li key={s.community_id} className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
+                <p className="font-semibold">{s.name}</p>
+                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                  <dt className="text-slate-500">Vecinos</dt>
+                  <dd className="text-right font-medium">{Number(s.members)}</dd>
+                  <dt className="text-slate-500">Pistas</dt>
+                  <dd className="text-right font-medium">{Number(s.courts)}</dd>
+                  <dt className="text-slate-500">Reservas (30 d)</dt>
+                  <dd className="text-right font-medium">{Number(s.reservations)}</dd>
+                  <dt className="text-slate-500">Ocupación</dt>
+                  <dd className="text-right font-medium">
+                    {Number(s.available_minutes) ? pct((Number(s.booked_minutes) / Number(s.available_minutes)) * 100) : "—"}
+                  </dd>
+                  <dt className="text-slate-500">Precio/año</dt>
+                  <dd className="text-right font-medium">{feeOf.has(s.community_id) ? eur(feeOf.get(s.community_id)!) : "—"}</dd>
+                </dl>
+                <div className="mt-3 flex gap-2">
+                  <Link href={`/c/${s.community_id}/manage`} className="flex min-h-10 flex-1 items-center justify-center rounded-lg bg-indigo-600 text-sm font-medium text-white">
+                    Gestionar
+                  </Link>
+                  <Link href={`/c/${s.community_id}`} className="flex min-h-10 flex-1 items-center justify-center rounded-lg border border-slate-300 text-sm font-medium dark:border-slate-700">
+                    Ver
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+          </>
         ) : (
           <p className="text-sm text-slate-500">Todavía no has creado ninguna comunidad.</p>
         )}

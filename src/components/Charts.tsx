@@ -21,11 +21,11 @@ export function StatCard({
     sky: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
   };
   return (
-    <div className={`${card} flex items-start gap-4`}>
-      {icon && <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}>{icon}</div>}
+    <div className={`${card} flex items-center gap-3 !p-3.5 sm:items-start sm:gap-4 sm:!p-5`}>
+      {icon && <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${tones[tone]}`}>{icon}</div>}
       <div className="min-w-0">
         <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
-        <p className="truncate text-2xl font-bold tracking-tight">{value}</p>
+        <p className="truncate text-xl font-bold tracking-tight sm:text-2xl">{value}</p>
         {hint && <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
       </div>
     </div>

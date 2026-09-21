@@ -30,7 +30,11 @@ const nextConfig: NextConfig = {
   // Subida de fotos de pistas (máx. 3 MB + campos del formulario)
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      // El service worker debe revalidarse siempre para poder actualizarse
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+    ];
   },
 };
 

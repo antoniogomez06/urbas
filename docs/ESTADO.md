@@ -41,6 +41,14 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 - Paneles: gestión de comunidad (`/c/[id]/manage`), administrador (`/admin`), SuperAdmin (`/superadmin`).
 - Recordatorios por email 24 h antes (opt-in) y avisos de cobro anual: código en `/api/cron/reminders` (cron horario en `vercel.json`), **sin activar**.
 
+## Móvil y PWA
+
+- Web adaptable, sin descarga. En móvil: barra de navegación inferior fija (`components/Nav.tsx`, con contador de avisos y respeto de la zona segura de iPhone); en escritorio, menú superior con la sección activa resaltada.
+- Tablas de administrador y superAdmin se muestran como tarjetas en móvil; botones con área táctil mínima de 40 px; campos a 16 px para que iOS no haga zoom; tarjetas de estadísticas compactas.
+- PWA instalable: `app/manifest.ts`, iconos generados por código (`lib/brand.tsx`, `/pwa-icon/192|512`, `icon.tsx`, `apple-icon.tsx`), `public/sw.js` mínimo sin caché a propósito (la app muestra datos privados) y registro en `components/PwaRegister.tsx`. `proxy.ts` deja pasar manifiesto, service worker e iconos sin sesión.
+- Verificado con capturas emuladas de 360 y 390 px (sin desbordes) y comprobación de manifiesto/iconos/service worker. Herramienta usada: puppeteer-core con Edge (solo en local, no está en el proyecto).
+- Pendiente de ver en un móvil real: pantallas con sesión (gestión de comunidad, paneles admin y superAdmin) y el flujo "Añadir a pantalla de inicio" (requiere HTTPS: tras desplegar).
+
 ## Migraciones (`supabase/migrations`)
 
 `0001_init` esquema base, RLS, RPCs · `0002_restrict_member_visibility` privacidad · `0003_features` deportes, descanso, precios, facturación, recordatorios, imágenes · `0004_annual_billing_rules_waitlist` facturación anual, normas, lista de espera, notificaciones, recibos. Todas aplicadas en Supabase.
@@ -55,7 +63,7 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 
 ## Pendiente
 
-0. **PRIORIDAD (siguiente sesión): versión móvil y PWA.** La app es web (sin descarga), pero el diseño adaptable no se ha probado en un móvil. Hacer: revisar cada pantalla en ancho móvil con capturas; rehacer el menú superior para móvil (barra inferior de iconos); reservas cómodas con el dedo (selector de días/pistas); tablas de administrador/superAdmin como tarjetas en móvil; formularios de gestión más compactos; convertirla en PWA instalable (manifiesto, iconos, "Añadir a pantalla de inicio").
+0. **Móvil / PWA: hecho** (ver abajo). Falta comprobarlo en el móvil real con las pantallas con sesión (no se pudieron abrir en automático por el login de Google) y probar la instalación en HTTPS tras desplegar.
 1. **Emails** (cuando se compre dominio): verificar dominio en Resend, configurar variables, y extender el cron para enviar también el email de cancelación y de franja liberada (hoy solo hay notificación en la app).
 2. Desplegar en Vercel y añadir la URL de producción a Supabase (Redirect URLs) y a Google (orígenes y redirecciones autorizadas).
 3. Prueba completa en el navegador con dos cuentas (administrador y vecino) y datos reales. Lo construido hasta ahora está probado a nivel de base de datos, pero no de interfaz.
