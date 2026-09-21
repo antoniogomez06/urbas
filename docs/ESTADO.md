@@ -42,7 +42,7 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 - Notificaciones dentro de la app (`/notifications`, campana con contador): franja liberada y reserva cancelada por otra persona.
 - Estadísticas del vecino (`/stats`): semana/mes/año/todo, por deporte, excluye barbacoa y sala común.
 - Paneles: gestión de comunidad (`/c/[id]/manage`), administrador (`/admin`), SuperAdmin (`/superadmin`).
-- Recordatorios por email 24 h antes (opt-in) y avisos de cobro anual: código en `/api/cron/reminders` (cron horario en `vercel.json`), **sin activar**.
+- Recordatorios por email 24 h antes (opt-in) y avisos de cobro anual: código en `/api/cron/reminders` (cron en `vercel.json`), **sin activar**. Ahora está a diario (`0 8 * * *`) porque el plan Hobby de Vercel no admite crons más frecuentes; con el plan Pro y los emails activos, volver a horario (`0 * * * *`) para que los recordatorios de 24 h lleguen a su hora.
 
 ## Móvil y PWA
 
