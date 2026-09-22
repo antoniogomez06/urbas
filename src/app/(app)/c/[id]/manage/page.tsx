@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { Alert } from "@/components/Alert";
-import { Euro, Moon } from "lucide-react";
+import { Euro, Moon, ShieldAlert } from "lucide-react";
 import { CourtCover } from "@/components/CourtCover";
 import { SportSelect } from "@/components/SportSelect";
 import { btn, btnDanger, btnSecondary, card, h2, input, label } from "@/components/ui";
@@ -149,11 +149,16 @@ export default async function ManagePage({
 
   return (
     <div className="space-y-8">
-      <div>
-        <Link href={`/c/${id}`} className="text-sm text-indigo-600 hover:underline">
-          ← Volver a la comunidad
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <Link href={`/c/${id}`} className="text-sm text-indigo-600 hover:underline">
+            ← Volver a la comunidad
+          </Link>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight">Gestionar {community.name}</h1>
+        </div>
+        <Link href={`/c/${id}/manage/audit`} className={btnSecondary}>
+          <ShieldAlert size={16} className="mr-1.5" /> Consultar auditoría
         </Link>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight">Gestionar {community.name}</h1>
       </div>
       <Alert error={error} />
 

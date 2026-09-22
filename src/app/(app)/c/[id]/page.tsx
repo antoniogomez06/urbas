@@ -62,7 +62,7 @@ export default async function CommunityPage({
   const date = isDate(sp.date) && sp.date >= today && sp.date <= addDays(today, 13) ? sp.date : today;
   const path = `/c/${id}?${new URLSearchParams({ ...(court && { court: court.id }), date })}`;
 
-  type Slot = { time: string; start: Date; state: "free" | "mine" | "taken" | "blocked" | "past" | "quiet"; resId?: string; waitId?: string };
+  type Slot = { time: string; start: Date; state: "free" | "mine" | "taken" | "blocked" | "past" | "quiet"; resId?: string; waitId?: string; guests?: number };
   const slots: Slot[] = [];
   if (court) {
     const dayStart = zonedToUtc(date, "00:00", tz);
@@ -70,7 +70,7 @@ export default async function CommunityPage({
     const [{ data: reservations }, { data: blocks }, { data: waiting }] = await Promise.all([
       supabase
         .from("reservations")
-        .select("id, user_id, starts_at, ends_at")
+        .select("id, user_id, starts_at, ends_at, guests")
         .eq("court_id", court.id)
         .eq("status", "active")
         .lt("starts_at", dayEnd.toISOString())
@@ -105,7 +105,7 @@ export default async function CommunityPage({
       else if (res) state = res.user_id === user.id ? "mine" : "taken";
       else if (start <= new Date()) state = "past";
       const wait = waiting?.find((w) => new Date(w.starts_at).getTime() === start.getTime());
-      slots.push({ time: t, start, state, resId: res?.id, waitId: wait?.id });
+      slots.push({ time: t, start, state, resId: res?.id, waitId: wait?.id, guests: res?.guests });
     }
   }
 
@@ -132,6 +132,9 @@ export default async function CommunityPage({
         <div className="flex gap-2">
           <Link href={`/c/${id}/forum`} className={btnSecondary}>
             <MessagesSquare size={16} className="mr-1.5" /> Foro
+          </Link>
+          <Link href={`/c/${id}/messages`} className={btnSecondary}>
+            Mensajes
           </Link>
           {canManage && (
             <Link href={`/c/${id}/manage`} className={btn}>
@@ -190,16 +193,28 @@ export default async function CommunityPage({
                       {formatTime(s.start.toISOString(), tz)} – {formatTime(new Date(s.start.getTime() + court.slot_minutes * 60_000).toISOString(), tz)}
                     </span>
                     {s.state === "free" && (
-                      <form action={createReservation}>
+                      <form action={createReservation} className="flex items-center gap-1.5">
                         <input type="hidden" name="path" value={path} />
                         <input type="hidden" name="court" value={court.id} />
                         <input type="hidden" name="start" value={s.start.toISOString()} />
+                        <input
+                          type="number"
+                          name="guests"
+                          min={0}
+                          max={8}
+                          defaultValue={0}
+                          aria-label="Invitados"
+                          title="Invitados"
+                          className="w-14 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+                        />
                         <button className={btn}>Reservar</button>
                       </form>
                     )}
                     {s.state === "mine" && s.resId && (
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">Tuya</span>
+                        <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                          Tuya{s.guests ? ` · +${s.guests}` : ""}
+                        </span>
                         <a href={`/api/calendar/${s.resId}`} className={btnSecondary} title="Añadir al calendario del móvil">
                           <CalendarPlus size={14} />
                         </a>

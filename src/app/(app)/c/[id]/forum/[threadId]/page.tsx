@@ -3,18 +3,23 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { Alert } from "@/components/Alert";
-import { ArrowLeft, Lock, LockOpen, Pin, PinOff, Trash2 } from "lucide-react";
+import { ArrowLeft, Lock, LockOpen, Mail, Pin, PinOff, Trash2, Users } from "lucide-react";
+import { NicknameAvatar } from "@/components/NicknameAvatar";
 import { btn, btnDanger, btnSecondary, card, h2, input, label } from "@/components/ui";
 import {
   createForumReply,
   deleteForumReply,
   deleteForumThread,
+  joinForumThread,
+  leaveForumThread,
   setForumNickname,
   setForumThreadLocked,
   setForumThreadPinned,
+  startDm,
 } from "@/app/actions";
 import { formatDateTime } from "@/lib/time";
 import { isUuid } from "@/lib/utils";
+import { sportInfo } from "@/lib/sports";
 
 export const metadata: Metadata = { title: "Tema · Foro · Urbas" };
 
@@ -27,6 +32,8 @@ interface Thread {
   body: string;
   pinned: boolean;
   locked: boolean;
+  sport: string | null;
+  play_at: string | null;
   created_at: string;
 }
 interface Reply {
@@ -35,6 +42,24 @@ interface Reply {
   author_nickname: string;
   body: string;
   created_at: string;
+}
+interface Signup {
+  user_id: string;
+  nickname: string;
+}
+
+function MessageButton({ communityId, path, otherUser, myUserId }: { communityId: string; path: string; otherUser: string; myUserId: string }) {
+  if (otherUser === myUserId) return null;
+  return (
+    <form action={startDm}>
+      <input type="hidden" name="path" value={path} />
+      <input type="hidden" name="community" value={communityId} />
+      <input type="hidden" name="user" value={otherUser} />
+      <button className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:underline dark:text-indigo-400" title="Enviar mensaje privado">
+        <Mail size={12} /> Mensaje
+      </button>
+    </form>
+  );
 }
 
 export default async function ForumThreadPage({
@@ -55,12 +80,12 @@ export default async function ForumThreadPage({
 
   const { data: thread } = await supabase
     .from("forum_threads")
-    .select("id, community_id, user_id, author_nickname, title, body, pinned, locked, created_at")
+    .select("id, community_id, user_id, author_nickname, title, body, pinned, locked, sport, play_at, created_at")
     .eq("id", threadId)
     .maybeSingle<Thread>();
   if (!thread || thread.community_id !== id) notFound();
 
-  const [{ data: replies }, { data: membership }, { data: canManage }] = await Promise.all([
+  const [{ data: replies }, { data: membership }, { data: canManage }, { data: signups }] = await Promise.all([
     supabase
       .from("forum_replies")
       .select("id, user_id, author_nickname, body, created_at")
@@ -69,10 +94,15 @@ export default async function ForumThreadPage({
       .returns<Reply[]>(),
     supabase.from("memberships").select("forum_nickname").eq("community_id", id).eq("user_id", user.id).maybeSingle(),
     supabase.rpc("can_manage", { cid: id }),
+    thread.play_at
+      ? supabase.from("forum_signups").select("user_id, nickname").eq("thread_id", threadId).order("created_at").returns<Signup[]>()
+      : Promise.resolve({ data: null as Signup[] | null }),
   ]);
   const nickname = membership?.forum_nickname ?? null;
   const canModerate = Boolean(canManage);
   const canDeleteThread = canModerate || thread.user_id === user.id;
+  const iAmSignedUp = signups?.some((s) => s.user_id === user.id) ?? false;
+  const playIsFuture = thread.play_at ? new Date(thread.play_at) > new Date() : false;
 
   return (
     <div className="space-y-6">
@@ -84,15 +114,20 @@ export default async function ForumThreadPage({
 
       <section className={card}>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
-              {thread.pinned && <Pin size={16} className="text-indigo-600" />}
-              {thread.locked && <Lock size={16} className="text-slate-400" />}
-              {thread.title}
-            </h1>
-            <p className="text-sm text-slate-500">
-              {thread.author_nickname} · {formatDateTime(thread.created_at, community.timezone)}
-            </p>
+          <div className="flex items-start gap-3">
+            <NicknameAvatar nickname={thread.author_nickname} size={36} />
+            <div>
+              <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
+                {thread.pinned && <Pin size={16} className="text-indigo-600" />}
+                {thread.locked && <Lock size={16} className="text-slate-400" />}
+                {thread.sport && <span aria-hidden="true">{sportInfo(thread.sport).emoji}</span>}
+                {thread.title}
+              </h1>
+              <p className="flex items-center gap-2 text-sm text-slate-500">
+                {thread.author_nickname} · {formatDateTime(thread.created_at, community.timezone)}
+                <MessageButton communityId={id} path={path} otherUser={thread.user_id} myUserId={user.id} />
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             {canModerate && (
@@ -129,15 +164,42 @@ export default async function ForumThreadPage({
           </div>
         </div>
         <p className="mt-4 whitespace-pre-line text-sm">{thread.body}</p>
+
+        {thread.play_at && (
+          <div className="mt-4 rounded-lg border border-indigo-200 bg-indigo-50 p-3 dark:border-indigo-900 dark:bg-indigo-950/50">
+            <p className="flex items-center gap-1.5 text-sm font-medium text-indigo-700 dark:text-indigo-300">
+              <Users size={14} /> Convocatoria: {formatDateTime(thread.play_at, community.timezone)}
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {signups?.length ? (
+                signups.map((s) => <NicknameAvatar key={s.user_id} nickname={s.nickname} title={s.nickname} size={26} />)
+              ) : (
+                <span className="text-xs text-slate-500">Nadie se ha apuntado todavía.</span>
+              )}
+            </div>
+            {playIsFuture && nickname && (
+              <form action={iAmSignedUp ? leaveForumThread : joinForumThread} className="mt-3">
+                <input type="hidden" name="path" value={path} />
+                <input type="hidden" name="community" value={id} />
+                <input type="hidden" name="thread" value={thread.id} />
+                <button className={iAmSignedUp ? btnSecondary : btn}>{iAmSignedUp ? "Quitarme" : "Apuntarme"}</button>
+              </form>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="space-y-3">
         {replies?.map((r) => (
           <div key={r.id} className={card}>
             <div className="flex items-start justify-between gap-3">
-              <p className="text-sm text-slate-500">
-                {r.author_nickname} · {formatDateTime(r.created_at, community.timezone)}
-              </p>
+              <div className="flex items-center gap-2">
+                <NicknameAvatar nickname={r.author_nickname} size={26} />
+                <p className="text-sm text-slate-500">
+                  {r.author_nickname} · {formatDateTime(r.created_at, community.timezone)}
+                </p>
+                <MessageButton communityId={id} path={path} otherUser={r.user_id} myUserId={user.id} />
+              </div>
               {(canModerate || r.user_id === user.id) && (
                 <form action={deleteForumReply}>
                   <input type="hidden" name="path" value={path} />

@@ -19,6 +19,7 @@ interface MembershipRow {
 interface ReservationRow {
   id: string;
   starts_at: string;
+  guests: number;
   courts: { name: string; sport: string };
   communities: { name: string; timezone: string };
 }
@@ -39,7 +40,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       .returns<MembershipRow[]>(),
     supabase
       .from("reservations")
-      .select("id, starts_at, courts(name, sport), communities(name, timezone)")
+      .select("id, starts_at, guests, courts(name, sport), communities(name, timezone)")
       .eq("user_id", user.id)
       .eq("status", "active")
       .gt("ends_at", new Date().toISOString())
@@ -144,7 +145,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       {sportInfo(r.courts.sport).emoji}
                     </span>
                     <div>
-                      <p className="font-medium">{r.courts.name}</p>
+                      <p className="font-medium">
+                        {r.courts.name}
+                        {r.guests > 0 && <span className="ml-1 text-xs font-normal text-slate-500">+{r.guests}</span>}
+                      </p>
                       <p className="text-sm text-slate-500">
                         {r.communities.name} · {formatDateTime(r.starts_at, r.communities.timezone)}
                       </p>

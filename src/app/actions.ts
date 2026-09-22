@@ -40,8 +40,10 @@ export async function joinCommunity(form: FormData) {
 export async function createReservation(form: FormData) {
   const court = str(form, "court");
   const start = str(form, "start", 40);
+  const guests = Number(str(form, "guests", 2) || "0");
   if (!isUuid(court) || Number.isNaN(Date.parse(start))) fail(form, "Datos de reserva no válidos.");
-  await rpc(form, "create_reservation", { p_court: court, p_start: new Date(start).toISOString() });
+  if (!Number.isInteger(guests) || guests < 0 || guests > 8) fail(form, "El número de invitados debe estar entre 0 y 8.");
+  await rpc(form, "create_reservation", { p_court: court, p_start: new Date(start).toISOString(), p_guests: guests });
 }
 
 export async function cancelReservation(form: FormData) {
@@ -406,18 +408,67 @@ export async function setForumNickname(form: FormData) {
   back(safePath(form.get("path")));
 }
 
+export async function setForumProfile(form: FormData) {
+  const community = str(form, "community");
+  const nickname = str(form, "nickname", 24);
+  const sport = str(form, "favorite_sport", 20);
+  const bio = str(form, "bio", 300);
+  if (!isUuid(community) || !nickname) fail(form, "Elige un apodo válido.");
+  await rpc(form, "set_forum_profile", { p_community: community, p_nickname: nickname, p_favorite_sport: sport || null, p_bio: bio || null });
+}
+
 export async function createForumThread(form: FormData) {
   const community = str(form, "community");
   const title = str(form, "title", 120);
   const body = str(form, "body", 4000);
+  const sport = str(form, "sport", 20);
+  const playDate = str(form, "play_date", 10);
+  const playTime = str(form, "play_time", 5);
+  const tz = str(form, "tz", 60);
   if (!isUuid(community)) fail(form, "Comunidad no válida.");
   if (!title || !body) fail(form, "Rellena el título y el mensaje.");
+  let playAt: string | null = null;
+  if (sport || playDate || playTime) {
+    if (!sport || !isDate(playDate) || !isTime(playTime))
+      fail(form, "Para convocar un partido indica el deporte y la fecha; si no, deja los dos en blanco.");
+    try {
+      playAt = zonedToUtc(playDate, playTime, tz).toISOString();
+    } catch {
+      return fail(form, "Zona horaria no válida.");
+    }
+  }
   await ensureForumNickname(form, community);
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("create_forum_thread", { p_community: community, p_title: title, p_body: body });
+  const { data, error } = await supabase.rpc("create_forum_thread", {
+    p_community: community,
+    p_title: title,
+    p_body: body,
+    p_sport: sport || null,
+    p_play_at: playAt,
+  });
   if (error) fail(form, error.message);
   revalidatePath(`/c/${community}/forum`);
   redirect(`/c/${community}/forum/${(data as { id: string }).id}`);
+}
+
+export async function joinForumThread(form: FormData) {
+  const thread = str(form, "thread");
+  const community = str(form, "community");
+  if (!isUuid(thread) || !isUuid(community)) fail(form, "Datos no válidos.");
+  await ensureForumNickname(form, community);
+  await rpc(form, "join_forum_thread", { p_thread: thread });
+}
+
+export async function leaveForumThread(form: FormData) {
+  const thread = str(form, "thread");
+  if (!isUuid(thread)) fail(form, "Tema no válido.");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { error } = await supabase.from("forum_signups").delete().eq("thread_id", thread).eq("user_id", user.id);
+  back(safePath(form.get("path")), error?.message);
 }
 
 export async function createForumReply(form: FormData) {
@@ -456,4 +507,24 @@ export async function setForumThreadLocked(form: FormData) {
   const id = str(form, "id");
   if (!isUuid(id)) fail(form, "Tema no válido.");
   await rpc(form, "set_forum_thread_locked", { p_thread: id, p_locked: form.get("locked") === "true" });
+}
+
+// ---------- Mensajes privados ----------
+
+export async function startDm(form: FormData) {
+  const community = str(form, "community");
+  const other = str(form, "user");
+  if (!isUuid(community) || !isUuid(other)) fail(form, "Datos no válidos.");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("start_dm", { p_community: community, p_other_user: other });
+  if (error) fail(form, error.message);
+  redirect(`/c/${community}/messages/${data as string}`);
+}
+
+export async function sendDm(form: FormData) {
+  const conversation = str(form, "conversation");
+  const body = str(form, "body", 2000);
+  if (!isUuid(conversation)) fail(form, "Conversación no válida.");
+  if (!body) fail(form, "Escribe un mensaje.");
+  await rpc(form, "send_dm", { p_conversation: conversation, p_body: body });
 }
