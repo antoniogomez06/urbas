@@ -387,3 +387,73 @@ export async function markNotificationsRead(form: FormData) {
   revalidatePath("/", "layout");
   back(safePath(form.get("path"), "/notifications"), error?.message);
 }
+
+// ---------- Foro ----------
+
+/** Si el formulario trae un apodo (primera vez, o cambio voluntario), lo guarda antes de publicar. */
+async function ensureForumNickname(form: FormData, community: string) {
+  const nickname = str(form, "nickname", 24);
+  if (!nickname) return;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_forum_nickname", { p_community: community, p_nickname: nickname });
+  if (error) fail(form, error.message);
+}
+
+export async function setForumNickname(form: FormData) {
+  const community = str(form, "community");
+  if (!isUuid(community)) fail(form, "Comunidad no válida.");
+  await ensureForumNickname(form, community);
+  back(safePath(form.get("path")));
+}
+
+export async function createForumThread(form: FormData) {
+  const community = str(form, "community");
+  const title = str(form, "title", 120);
+  const body = str(form, "body", 4000);
+  if (!isUuid(community)) fail(form, "Comunidad no válida.");
+  if (!title || !body) fail(form, "Rellena el título y el mensaje.");
+  await ensureForumNickname(form, community);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_forum_thread", { p_community: community, p_title: title, p_body: body });
+  if (error) fail(form, error.message);
+  revalidatePath(`/c/${community}/forum`);
+  redirect(`/c/${community}/forum/${(data as { id: string }).id}`);
+}
+
+export async function createForumReply(form: FormData) {
+  const thread = str(form, "thread");
+  const community = str(form, "community");
+  const body = str(form, "body", 2000);
+  if (!isUuid(thread) || !isUuid(community)) fail(form, "Datos no válidos.");
+  if (!body) fail(form, "Escribe un mensaje.");
+  await ensureForumNickname(form, community);
+  await rpc(form, "create_forum_reply", { p_thread: thread, p_body: body });
+}
+
+export async function deleteForumThread(form: FormData) {
+  const id = str(form, "id");
+  if (!isUuid(id)) fail(form, "Tema no válido.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("forum_threads").delete().eq("id", id);
+  back(safePath(form.get("path"), "/dashboard"), error?.message);
+}
+
+export async function deleteForumReply(form: FormData) {
+  const id = str(form, "id");
+  if (!isUuid(id)) fail(form, "Mensaje no válido.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("forum_replies").delete().eq("id", id);
+  back(safePath(form.get("path")), error?.message);
+}
+
+export async function setForumThreadPinned(form: FormData) {
+  const id = str(form, "id");
+  if (!isUuid(id)) fail(form, "Tema no válido.");
+  await rpc(form, "set_forum_thread_pinned", { p_thread: id, p_pinned: form.get("pinned") === "true" });
+}
+
+export async function setForumThreadLocked(form: FormData) {
+  const id = str(form, "id");
+  if (!isUuid(id)) fail(form, "Tema no válido.");
+  await rpc(form, "set_forum_thread_locked", { p_thread: id, p_locked: form.get("locked") === "true" });
+}

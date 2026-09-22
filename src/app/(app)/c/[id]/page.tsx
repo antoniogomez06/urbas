@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { Alert } from "@/components/Alert";
-import { Hourglass, Moon, ScrollText, Settings2 } from "lucide-react";
+import { CalendarPlus, Hourglass, MessagesSquare, Moon, ScrollText, Settings2 } from "lucide-react";
 import { CourtCover } from "@/components/CourtCover";
 import { sportInfo } from "@/lib/sports";
 import { btn, btnDanger, btnSecondary, card, h2 } from "@/components/ui";
@@ -129,11 +129,16 @@ export default async function CommunityPage({
             Máx. {community.max_active_reservations} reservas activas · Cancelación hasta {community.cancel_min_hours} h antes
           </p>
         </div>
-        {canManage && (
-          <Link href={`/c/${id}/manage`} className={btn}>
-            <Settings2 size={16} className="mr-1.5" /> Gestionar comunidad
+        <div className="flex gap-2">
+          <Link href={`/c/${id}/forum`} className={btnSecondary}>
+            <MessagesSquare size={16} className="mr-1.5" /> Foro
           </Link>
-        )}
+          {canManage && (
+            <Link href={`/c/${id}/manage`} className={btn}>
+              <Settings2 size={16} className="mr-1.5" /> Gestionar comunidad
+            </Link>
+          )}
+        </div>
       </div>
 
       <Alert error={sp.error} />
@@ -193,12 +198,17 @@ export default async function CommunityPage({
                       </form>
                     )}
                     {s.state === "mine" && s.resId && (
-                      <form action={cancelReservation} className="flex items-center gap-2">
+                      <div className="flex items-center gap-2">
                         <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">Tuya</span>
-                        <input type="hidden" name="path" value={path} />
-                        <input type="hidden" name="id" value={s.resId} />
-                        <button className={btnDanger}>Cancelar</button>
-                      </form>
+                        <a href={`/api/calendar/${s.resId}`} className={btnSecondary} title="Añadir al calendario del móvil">
+                          <CalendarPlus size={14} />
+                        </a>
+                        <form action={cancelReservation}>
+                          <input type="hidden" name="path" value={path} />
+                          <input type="hidden" name="id" value={s.resId} />
+                          <button className={btnDanger}>Cancelar</button>
+                        </form>
+                      </div>
                     )}
                     {s.state === "taken" &&
                       (s.waitId ? (

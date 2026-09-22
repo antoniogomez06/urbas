@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bell, CalendarClock, ChevronRight, Clock, Home, KeyRound } from "lucide-react";
+import { Bell, CalendarClock, CalendarPlus, ChevronRight, Clock, Home, KeyRound } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { Alert, Notice } from "@/components/Alert";
 import { authNotice } from "@/lib/auth-messages";
@@ -150,11 +150,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       </p>
                     </div>
                   </div>
-                  <form action={cancelReservation}>
-                    <input type="hidden" name="path" value="/dashboard" />
-                    <input type="hidden" name="id" value={r.id} />
-                    <button className={btnDanger}>Cancelar</button>
-                  </form>
+                  <div className="flex items-center gap-2">
+                    <a href={`/api/calendar/${r.id}`} className={btnSecondary} title="Añadir al calendario del móvil">
+                      <CalendarPlus size={14} className="mr-1.5" /> Calendario
+                    </a>
+                    <form action={cancelReservation}>
+                      <input type="hidden" name="path" value="/dashboard" />
+                      <input type="hidden" name="id" value={r.id} />
+                      <button className={btnDanger}>Cancelar</button>
+                    </form>
+                  </div>
                 </li>
               ))}
             </ul>

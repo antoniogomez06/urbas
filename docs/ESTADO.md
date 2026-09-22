@@ -42,6 +42,8 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 - Notificaciones dentro de la app (`/notifications`, campana con contador): franja liberada y reserva cancelada por otra persona.
 - Estadísticas del vecino (`/stats`): semana/mes/año/todo, por deporte, excluye barbacoa y sala común.
 - Paneles: gestión de comunidad (`/c/[id]/manage`), administrador (`/admin`), SuperAdmin (`/superadmin`).
+- Añadir reserva al calendario del móvil: botón "Calendario" en `/dashboard` y en `/c/[id]` que descarga un `.ics` (`/api/calendar/[id]`, `lib/ics.ts`); lo abren Google Calendar, Apple Calendario, Outlook, etc. Es un archivo suelto por reserva: si luego se cancela, no se borra sola del calendario del vecino.
+- Foro por comunidad (`/c/[id]/forum`): temas y respuestas para organizar partidos o hablar entre vecinos. Para no romper la privacidad (los vecinos no se ven el nombre real entre sí), cada uno elige un apodo por comunidad (`memberships.forum_nickname`, único, guardado en cada mensaje para que sobreviva a un cambio de apodo). El presidente/administrador/superAdmin puede fijar arriba, cerrar y borrar cualquier tema o respuesta; cualquiera borra lo suyo. Sin notificaciones ni edición de mensajes (de momento).
 - Recordatorios por email 24 h antes (opt-in) y avisos de cobro anual: código en `/api/cron/reminders` (cron en `vercel.json`), **sin activar**. Ahora está a diario (`0 8 * * *`) porque el plan Hobby de Vercel no admite crons más frecuentes; con el plan Pro y los emails activos, volver a horario (`0 * * * *`) para que los recordatorios de 24 h lleguen a su hora.
 
 ## Móvil y PWA
@@ -54,7 +56,7 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 
 ## Migraciones (`supabase/migrations`)
 
-`0001_init` esquema base, RLS, RPCs · `0002_restrict_member_visibility` privacidad · `0003_features` deportes, descanso, precios, facturación, recordatorios, imágenes · `0004_annual_billing_rules_waitlist` facturación anual, normas, lista de espera, notificaciones, recibos. `0005_delete_account` eliminar la propia cuenta. Todas aplicadas en Supabase.
+`0001_init` esquema base, RLS, RPCs · `0002_restrict_member_visibility` privacidad · `0003_features` deportes, descanso, precios, facturación, recordatorios, imágenes · `0004_annual_billing_rules_waitlist` facturación anual, normas, lista de espera, notificaciones, recibos. `0005_delete_account` eliminar la propia cuenta · `0006_forum` foro por comunidad. Todas aplicadas en Supabase.
 
 ## Decisiones de diseño
 
@@ -76,7 +78,7 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 2. ~~Desplegar en Vercel y configurar Supabase/Google~~ **Hecho.** Falta: probar en un móvil real la instalación "Añadir a pantalla de inicio" desde la URL de producción.
 3. Prueba completa en el navegador con dos cuentas (administrador y vecino) y datos reales. Lo construido hasta ahora está probado a nivel de base de datos, pero no de interfaz.
 4. Rellenar `RECEIPT_ISSUER_*` con los datos fiscales reales antes de emitir recibos a clientes.
-5. Ideas sin decidir: avisos de fin de contrato, exportar métricas a CSV.
+5. Ideas sin decidir: avisos de fin de contrato, exportar métricas a CSV, notificaciones de respuestas en el foro, un enlace de calendario suscribible (se actualiza solo con cancelaciones) en vez del `.ics` suelto de hoy.
 
 ## Variables de entorno (ver `.env.example`)
 
