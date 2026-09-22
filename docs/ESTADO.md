@@ -74,8 +74,11 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 ## Pendiente
 
 0. **Móvil / PWA: hecho** (ver abajo). Falta comprobarlo en el móvil real con las pantallas con sesión (no se pudieron abrir en automático por el login de Google) y probar la instalación en HTTPS tras desplegar.
-0b. **APLAZADO (decidido, se hará más adelante, antes de lanzar a clientes):**
-   - Configurar Supabase para el registro con correo (ver `docs/AUTH_SETUP.md`): activar proveedor Email y confirmación, Site URL / Redirect URLs, pegar las plantillas de `docs/email-templates/`. Sin SMTP propio (dominio) la verificación solo llega a miembros de la organización de Supabase: hasta entonces, Google funciona para todos y se puede desactivar "Confirm email" para demos.
+0b. **APLAZADO (decidido, se hará más adelante, antes de lanzar a clientes) — todo esto tiene la misma causa: sin dominio propio verificado, Supabase solo envía correo a miembros de la organización de Supabase, no a los vecinos reales:**
+   - **Verificación de email al registrarse**: hoy el enlace de confirmación no le llega a un vecino normal (solo si es miembro de la organización de Supabase). Mientras tanto Google funciona para todos, y se puede desactivar "Confirm email" en Supabase para hacer demos con correo.
+   - **Recuperar / cambiar contraseña por email**: el correo de "olvidé mi contraseña" tiene el mismo problema — no llega a un vecino real. (Cambiar la contraseña ya sabiendo la actual, desde Ajustes, sí funciona siempre: no depende de email.)
+   - **Notificaciones por email** (recordatorio 24 h antes, franja liberada, reserva cancelada, aviso de cobro anual): el código ya existe (`/api/cron/reminders`) pero estas en concreto usan Resend, no el correo de Supabase, así que además hace falta verificar el dominio en Resend. Hoy solo llegan como notificación dentro de la app (campana).
+   - Pasos para arreglarlo todo junto: ver `docs/AUTH_SETUP.md` (activar proveedor Email y confirmación en Supabase, Site URL / Redirect URLs, plantillas de `docs/email-templates/`) y verificar dominio en Resend (variables `RESEND_API_KEY`, `EMAIL_FROM`).
    - Activar el CAPTCHA (Turnstile): implementado pero apagado; el orden importa (clave pública + redespliegue, y luego activarlo en Supabase). Ver `docs/AUTH_SETUP.md`.
    - Política de privacidad (`/privacidad`): es un borrador; completar los datos del responsable y hacerla revisar.
 0c. **Migración `0005_delete_account.sql`: aplicada** (21/09/2026) y verificada (función existente, sin permiso para `anon`). Lo siguiente es el despliegue en Vercel.
@@ -83,7 +86,7 @@ Un usuario puede pertenecer a varias comunidades. Límite de reservas activas y 
 2. ~~Desplegar en Vercel y configurar Supabase/Google~~ **Hecho.** Falta: probar en un móvil real la instalación "Añadir a pantalla de inicio" desde la URL de producción.
 3. Prueba completa en el navegador con dos cuentas (administrador y vecino) y datos reales. Lo construido hasta ahora está probado a nivel de base de datos, pero no de interfaz.
 4. Rellenar `RECEIPT_ISSUER_*` con los datos fiscales reales antes de emitir recibos a clientes.
-5. Ideas sin decidir: avisos de fin de contrato, exportar métricas a CSV, notificaciones de respuestas en el foro, un enlace de calendario suscribible (se actualiza solo con cancelaciones) en vez del `.ics` suelto de hoy, editar el número de invitados sin cancelar la reserva, incidencias de mantenimiento, tablón de documentos y votaciones para el administrador.
+5. Ideas sin decidir: avisos de fin de contrato, exportar métricas a CSV, notificaciones push del navegador (además de las de dentro de la app, para enterarse sin abrir Urbas), notificaciones de respuestas en el foro, un enlace de calendario suscribible (se actualiza solo con cancelaciones) en vez del `.ics` suelto de hoy, editar el número de invitados sin cancelar la reserva, incidencias de mantenimiento, tablón de documentos y votaciones para el administrador.
 
 ## Variables de entorno (ver `.env.example`)
 
