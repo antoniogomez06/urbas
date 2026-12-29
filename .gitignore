@@ -1,5 +1,3 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
 # dependencies
 /node_modules
 /.pnp
@@ -30,8 +28,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# variables de entorno: solo se sube la plantilla
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -39,4 +38,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-!.env.example
+
+# supabase cli
+/supabase/.temp/
+/supabase/.branches/
+
+# carpetas ocultas de editores y herramientas: solo se sube .github
+/.*/
+!/.github/
+
+# notas personales en la raíz: solo se sube el README
+/*.md
+!/README.md

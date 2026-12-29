@@ -1,5 +1,5 @@
 // Avatar de un apodo del foro: iniciales sobre un color, sin foto real (para no
-// deshacer el anonimato que da el apodo — ver decisiones de diseño en docs/ESTADO.md).
+// deshacer el anonimato que da el apodo — ver las decisiones en docs/ARQUITECTURA.md).
 const PALETTE = [
   "bg-red-500",
   "bg-orange-500",
