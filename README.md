@@ -20,6 +20,8 @@ Reserva de pistas y zonas comunes para urbanizaciones. Los vecinos ven qué hay 
 - **Cobros**: precio anual por comunidad, pagos, impagos y recibos en PDF.
 - Se instala en el móvil como una app, tiene modo oscuro y las reservas se pueden pasar al calendario.
 
+Aparte, en [urbas-asistente](https://github.com/antoniogomez06/urbas-asistente) hay un chat que responde sobre las normas de la comunidad y prepara reservas.
+
 ## Cómo está hecho
 
 | | |
