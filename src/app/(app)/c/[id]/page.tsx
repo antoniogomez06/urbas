@@ -95,6 +95,7 @@ export default async function CommunityPage({
 
     const open = court.open_time.slice(0, 5);
     const close = court.close_time.slice(0, 5);
+    const now = new Date();
     for (let t = open; addMinutes(t, court.slot_minutes) <= close; t = addMinutes(t, court.slot_minutes)) {
       const start = zonedToUtc(date, t, tz);
       const end = new Date(start.getTime() + court.slot_minutes * 60_000);
@@ -105,9 +106,9 @@ export default async function CommunityPage({
       let state: Slot["state"] = "free";
       if (isQuiet) state = "quiet";
       else if (blocks?.some(overlaps)) state = "blocked";
-      else if (own) state = "mine";
+      else if (own && end > now) state = "mine";
+      else if (start <= now) state = "past";
       else if (busy?.some(overlaps)) state = "taken";
-      else if (start <= new Date()) state = "past";
       const wait = waiting?.find((w) => new Date(w.starts_at).getTime() === start.getTime());
       slots.push({ time: t, start, state, resId: own?.id, waitId: wait?.id, guests: own?.guests });
     }
