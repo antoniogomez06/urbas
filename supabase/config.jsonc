@@ -1,0 +1,13 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+
+  // Solo se usa en local: `npx supabase start` levanta Postgres, la autenticación y la API
+  // con las migraciones aplicadas y la demo ya cargada.
+  "project_id": "urbas",
+  "db": { "major_version": 17 },
+  "auth": {
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": ["http://localhost:3000/**"],
+    "minimum_password_length": 8
+  }
+}

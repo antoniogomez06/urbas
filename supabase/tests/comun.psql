@@ -1,0 +1,50 @@
+-- Datos y ayudas que comparten los tests. Se carga con \ir dentro de cada transacción.
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+
+create schema tests;
+grant usage on schema tests to authenticated, anon;
+
+create function tests.id(who text) returns uuid language sql immutable as $$
+  select ('aaaaaaaa-0000-4000-8000-' || lpad(to_hex(('x' || substr(md5(who), 1, 7))::bit(28)::int), 12, '0'))::uuid;
+$$;
+
+create function tests.add_user(who text) returns void language sql as $$
+  insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', tests.id(who), 'authenticated', 'authenticated',
+          who || '@test.example', '{}', jsonb_build_object('full_name', initcap(who)), now(), now());
+$$;
+
+-- Actúa como ese usuario, igual que haría la API de Supabase con su token.
+create function tests.login(who text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', tests.id(who), 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+
+create function tests.logout() returns void language plpgsql as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+grant execute on all functions in schema tests to authenticated, anon;
+
+-- Dentro de `days` días a esa hora de Madrid.
+create function tests.at(days int, t time) returns timestamptz language sql stable as $$
+  select ((now() at time zone 'Europe/Madrid')::date + days + t) at time zone 'Europe/Madrid';
+$$;
+grant execute on function tests.at(int, time) to authenticated;
+
+select tests.add_user(u) from unnest(array['fincas', 'presi', 'ana', 'luis', 'ajeno']) u;
+update profiles set global_role = 'property_manager' where id = tests.id('fincas');
+insert into communities (id, name, join_code, manager_id, max_active_reservations, cancel_min_hours) values
+  (tests.id('comunidad'), 'Prueba', 'PRUEBA01', tests.id('fincas'), 2, 4),
+  (tests.id('otra'), 'Otra', 'PRUEBA02', null, 2, 2);
+insert into memberships (community_id, user_id, role, forum_nickname) values
+  (tests.id('comunidad'), tests.id('presi'), 'president', 'presi'),
+  (tests.id('comunidad'), tests.id('ana'), 'neighbor', 'ana'),
+  (tests.id('comunidad'), tests.id('luis'), 'neighbor', 'luis'),
+  (tests.id('otra'), tests.id('ajeno'), 'neighbor', 'ajeno');
+insert into courts (id, community_id, name, sport, open_time, close_time, slot_minutes) values
+  (tests.id('padel'), tests.id('comunidad'), 'Pádel', 'padel', '09:00', '21:00', 90);
+insert into quiet_hours (community_id, start_time, end_time) values (tests.id('comunidad'), '15:00', '16:30');
