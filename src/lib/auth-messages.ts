@@ -14,6 +14,7 @@ export const AUTH_ERRORS: Record<string, string> = {
   pw_current: "La contraseña actual no es correcta.",
   terms: "Debes aceptar la política de privacidad para crear la cuenta.",
   signup: "No se pudo crear la cuenta. Inténtalo de nuevo en unos minutos.",
+  mail_off: "Todavía no podemos enviar correos, así que de momento solo se puede entrar con Google.",
   link: "El enlace ha caducado o no es válido. Solicita uno nuevo.",
   session: "Tu sesión ha caducado. Vuelve a solicitar el cambio de contraseña.",
   oauth: "No se pudo iniciar sesión con Google. Inténtalo de nuevo.",

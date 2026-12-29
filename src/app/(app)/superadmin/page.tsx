@@ -25,6 +25,12 @@ const STATE_BADGE: Record<BillingState, { text: string; cls: string }> = {
   inactive: { text: "Inactivo", cls: "bg-slate-100 text-slate-500 dark:bg-slate-800" },
 };
 
+const ROLE_LABEL: Record<string, string> = {
+  user: "Usuario",
+  property_manager: "Administrador de fincas",
+  super_admin: "SuperAdmin",
+};
+
 interface UserRow {
   id: string;
   email: string;
@@ -340,7 +346,7 @@ export default async function SuperAdminPage({ searchParams }: { searchParams: P
 
       <section className={`${card} max-w-lg`}>
         <h2 className={h2}>Dar acceso de administrador de fincas</h2>
-        <p className="mb-3 text-sm text-slate-500">La persona debe haberse registrado antes con Google.</p>
+        <p className="mb-3 text-sm text-slate-500">Escribe el correo de su cuenta de Urbas. Si todavía no tiene, tiene que crearla antes.</p>
         <form action={setPropertyManager} className="space-y-3">
           <input type="hidden" name="path" value="/superadmin" />
           <input type="hidden" name="enabled" value="true" />
@@ -362,7 +368,7 @@ export default async function SuperAdminPage({ searchParams }: { searchParams: P
                 {u.full_name ?? "—"} <span className="text-slate-500">· {u.email}</span>
               </span>
               <span className="flex items-center gap-3">
-                <span className="text-xs text-slate-500">{u.global_role}</span>
+                <span className="text-xs text-slate-500">{ROLE_LABEL[u.global_role] ?? u.global_role}</span>
                 {u.global_role === "property_manager" && (
                   <form action={setPropertyManager}>
                     <input type="hidden" name="path" value="/superadmin" />

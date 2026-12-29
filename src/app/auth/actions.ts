@@ -18,6 +18,8 @@ function go(path: string, params: Record<string, string>): never {
 type AuthErr = { status?: number; code?: string };
 const isRateLimit = (e: AuthErr) => e.status === 429 || e.code === "over_request_rate_limit" || e.code === "over_email_send_rate_limit";
 const isCaptcha = (e: AuthErr) => e.code === "captcha_failed";
+/** Sin un SMTP propio, Supabase solo entrega correos a los miembros de la organización. */
+const isMailOff = (e: AuthErr) => e.code === "email_address_not_authorized";
 
 // ---------- Acceso (devuelven el error para conservar lo escrito; en éxito redirigen) ----------
 
@@ -79,6 +81,7 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
   if (error) {
     if (isRateLimit(error)) return { error: "rate", values };
     if (isCaptcha(error)) return { error: "captcha", values };
+    if (isMailOff(error)) return { error: "mail_off", values };
     if (error.code === "weak_password") return { error: "pw_chars", values };
     return { error: "signup", values };
   }
@@ -182,6 +185,7 @@ export async function sendPasswordSetupLink(form: FormData) {
     captchaToken: captchaToken(form),
   });
   if (error && isCaptcha(error)) go("/settings", { e: "captcha" });
+  if (error && isMailOff(error)) go("/settings", { e: "mail_off" });
   go("/settings", { m: "pw_reset_needed" });
 }
 
