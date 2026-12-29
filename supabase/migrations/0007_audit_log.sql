@@ -144,7 +144,7 @@ create trigger forum_replies_audit_delete after delete on forum_replies
   for each row execute function audit_log_forum_reply_removed();
 
 -- ===== Limpieza automática: solo se conservan los últimos 30 días =====
-create extension if not exists pg_cron schema cron;
+create extension if not exists pg_cron;
 
 do $$
 begin
