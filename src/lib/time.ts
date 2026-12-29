@@ -54,6 +54,11 @@ export function formatDay(date: string, tz: string): string {
   );
 }
 
+/** Fecha YYYY-MM-DD (sin hora) en formato 15/2/2027. */
+export function formatDate(date: string): string {
+  return new Intl.DateTimeFormat("es-ES", { timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+}
+
 /** Suma minutos a "HH:MM". */
 export function addMinutes(time: string, mins: number): string {
   const [h, m] = time.split(":").map(Number);

@@ -8,8 +8,9 @@ import { HBars, Panel, StatCard, VBars, type BarDatum } from "@/components/Chart
 import { btn, card, h2, input, label } from "@/components/ui";
 import { createCommunity } from "@/app/actions";
 import { eur, summarizeBilling, type Billing, type Payment } from "@/lib/billing";
-import { addDays, todayIn, zonedToUtc } from "@/lib/time";
+import { addDays, formatDate, todayIn, zonedToUtc } from "@/lib/time";
 import { sportInfo } from "@/lib/sports";
+import { isDemoId } from "@/lib/demo";
 
 export const metadata: Metadata = { title: "Administración · Urbas" };
 
@@ -38,7 +39,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       .returns<{ starts_at: string; community_id: string; courts: { sport: string } }[]>(),
   ]);
 
-  const stats = (allStats ?? []).filter((s: { manager_id: string | null }) => isSuper || s.manager_id === profile.id);
+  const stats = (allStats ?? []).filter((s: { manager_id: string | null }) =>
+    isSuper ? !isDemoId(s.manager_id) : s.manager_id === profile.id,
+  );
   const ids = new Set(stats.map((s: { community_id: string }) => s.community_id));
   const feeOf = new Map((fees ?? []).map((f) => [f.community_id, Number(f.annual_fee)]));
 
@@ -104,7 +107,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               </>
             ) : (
               <>
-                <strong>Tu próximo pago vence el {summary.currentDue}</strong> (en {summary.daysUntilDue} días): {eur(summary.annualAmount)}.
+                <strong>Tu próximo pago vence el {formatDate(summary.currentDue)}</strong> (en {summary.daysUntilDue} días): {eur(summary.annualAmount)}.
               </>
             )}
           </p>
@@ -123,10 +126,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <StatCard label="Margen anual" value={eur(margin!)} icon={<TrendingUp size={22} />} tone={margin! >= 0 ? "emerald" : "rose"} />
             <StatCard
               label="Próximo cobro"
-              value={summary.state === "inactive" ? "—" : summary.currentDue}
+              value={summary.state === "inactive" ? "—" : formatDate(summary.nextDue)}
               icon={summary.state === "paid" ? <CheckCircle2 size={22} /> : <CalendarClock size={22} />}
               tone={summary.state === "overdue" ? "rose" : summary.state === "paid" ? "emerald" : "amber"}
-              hint={summary.state === "paid" ? "Este mes ya está pagado" : summary.state === "overdue" ? "Pago pendiente" : undefined}
+              hint={summary.state === "paid" ? "Este año ya está pagado" : summary.state === "overdue" ? "Pago pendiente" : undefined}
             />
           </>
         )}
@@ -227,7 +230,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <li key={p.id} className="flex justify-between py-2">
                   <span>Año {p.period.slice(0, 4)}</span>
                   <span className="text-slate-500">
-                    {p.paid_at} · <strong className="text-slate-900 dark:text-slate-100">{eur(Number(p.amount))}</strong> ·{" "}
+                    {formatDate(p.paid_at)} · <strong className="text-slate-900 dark:text-slate-100">{eur(Number(p.amount))}</strong> ·{" "}
                     <a href={`/api/receipts/${p.id}`} target="_blank" rel="noreferrer" className="font-medium text-indigo-600 hover:underline">
                       Recibo PDF
                     </a>

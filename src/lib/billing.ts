@@ -30,6 +30,8 @@ export interface BillingSummary {
   /** Fecha de cobro del año en curso. */
   currentDue: string;
   daysUntilDue: number;
+  /** El próximo cobro que toca: el de este año o, si ya está pagado, el del siguiente. */
+  nextDue: string;
   /** Importe anual: precio por comunidad × comunidades. */
   annualAmount: number;
 }
@@ -78,7 +80,9 @@ export function summarizeBilling(
   else if (daysUntilDue >= 0 && daysUntilDue <= DUE_SOON_DAYS) state = "due_soon";
   else state = "upcoming";
 
-  return { state, overdue, currentPeriod, currentDue, daysUntilDue, annualAmount };
+  const nextDue = state === "paid" ? dueDateFor(year + 1, billing) : currentDue;
+
+  return { state, overdue, currentPeriod, currentDue, daysUntilDue, nextDue, annualAmount };
 }
 
 export const eur = (n: number) =>

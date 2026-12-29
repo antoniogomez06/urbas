@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
 import { eur, summarizeBilling, type Billing, type Payment } from "@/lib/billing";
-import { formatDateTime, todayIn } from "@/lib/time";
+import { formatDate, formatDateTime, todayIn } from "@/lib/time";
+import { isDemoId } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -77,6 +78,7 @@ export async function GET(request: NextRequest) {
   ]);
 
   for (const b of billings ?? []) {
+    if (isDemoId(b.manager_id)) continue;
     const count = communities?.filter((c) => c.manager_id === b.manager_id).length ?? 0;
     const s = summarizeBilling(b, payments?.filter((p) => p.manager_id === b.manager_id) ?? [], count, today);
     const needsNotice = s.state === "overdue" || s.state === "due_soon";
@@ -89,7 +91,7 @@ export async function GET(request: NextRequest) {
       html: emailLayout(
         overdue ? "Tienes un pago pendiente" : "Se acerca la fecha de pago",
         `<p>Importe anual: <strong>${eur(s.annualAmount)}</strong> (${count} comunidades).</p>
-         <p>Fecha de cobro: <strong>${escapeHtml(s.currentDue)}</strong>.</p>
+         <p>Fecha de cobro: <strong>${escapeHtml(formatDate(s.currentDue))}</strong>.</p>
          <p>Si ya lo has abonado, ignora este mensaje: lo registraremos en breve.</p>`,
       ),
     });
