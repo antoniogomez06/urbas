@@ -94,7 +94,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="Próximas reservas" value={reservations?.length ?? 0} icon={<CalendarClock size={22} />} />
         <StatCard
           label="Jugado esta semana"
@@ -109,7 +109,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <section>
         <h2 className={h2}>Mis comunidades</h2>
         {memberships?.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {memberships.map(({ role, communities: c }) => (
               <Link key={c.id} href={`/c/${c.id}`} className={`${card} group flex items-center gap-4 transition hover:border-indigo-400 hover:shadow-md`}>
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-xl font-bold text-white">
@@ -133,14 +133,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         )}
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <section>
           <h2 className={h2}>Mis próximas reservas</h2>
           {reservations?.length ? (
             <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
               {reservations.map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                  <div className="flex items-center gap-3">
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <span className="text-2xl" aria-hidden="true">
                       {sportInfo(r.courts.sport).emoji}
                     </span>
