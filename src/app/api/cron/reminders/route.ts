@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
   const { data: reservations } = await db
     .from("reservations")
     .select(
-      "id, starts_at, created_at, profiles!inner(email, full_name, email_reminders), courts(name), communities(name, timezone)",
+      "id, starts_at, created_at, profiles!reservations_user_id_fkey!inner(email, full_name, email_reminders), courts(name), communities(name, timezone)",
     )
     .eq("status", "active")
     .is("reminder_sent_at", null)

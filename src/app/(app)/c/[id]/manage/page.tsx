@@ -126,7 +126,7 @@ export default async function ManagePage({
         .returns<{ user_id: string; role: "neighbor" | "president"; joined_at: string; profiles: { full_name: string | null; email: string } }[]>(),
       supabase
         .from("reservations")
-        .select("id, starts_at, courts(name), profiles(full_name, email)")
+        .select("id, starts_at, courts(name), profiles!reservations_user_id_fkey(full_name, email)")
         .eq("community_id", id)
         .eq("status", "active")
         .gt("ends_at", nowIso)
