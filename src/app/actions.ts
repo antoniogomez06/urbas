@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isDate, isTime, isUuid, safePath, str } from "@/lib/utils";
 import { isSportKey } from "@/lib/sports";
 import { zonedToUtc } from "@/lib/time";
+import { isDemoUser } from "@/lib/demo";
 
 /** Vuelve a la página de origen, con el error (si lo hay) en la URL. */
 function back(path: string, error?: string): never {
@@ -292,6 +293,7 @@ export async function setEmailReminders(form: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
+  if (isDemoUser(user)) fail(form, "En la demo no se envían correos.");
   const { error } = await supabase.from("profiles").update({ email_reminders: enabled }).eq("id", user.id);
   back(safePath(form.get("path")), error?.message);
 }

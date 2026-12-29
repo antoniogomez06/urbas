@@ -3,6 +3,8 @@ import { Building2, LogOut } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { BottomNav, TopNav, type NavItem } from "@/components/Nav";
 import { ThemeToggleButton } from "@/components/ThemeToggle";
+import { DemoBanner } from "@/components/Demo";
+import { isDemoUser } from "@/lib/demo";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, profile } = await requireUser();
@@ -55,6 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </header>
+      {isDemoUser(user) && <DemoBanner email={user.email} />}
       {/* En móvil se deja hueco para la barra inferior fija */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 md:py-8 md:pb-8">{children}</main>
       <BottomNav items={items} />

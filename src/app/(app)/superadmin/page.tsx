@@ -9,6 +9,7 @@ import { btn, btnDanger, btnSecondary, card, h2, input, label } from "@/componen
 import { deletePayment, recordPayment, saveBilling, setCommunityManager, setPropertyManager } from "@/app/actions";
 import { eur, summarizeBilling, type Billing, type BillingState, type Payment } from "@/lib/billing";
 import { todayIn } from "@/lib/time";
+import { isDemoId } from "@/lib/demo";
 
 export const metadata: Metadata = { title: "SuperAdmin · Urbas" };
 
@@ -51,13 +52,19 @@ export default async function SuperAdminPage({ searchParams }: { searchParams: P
   if (profile.global_role !== "super_admin") notFound();
   const today = todayIn(TZ);
 
-  const [{ data: users }, { data: communities }, { data: billings }, { data: payments }, { data: stats }] = await Promise.all([
+  const [allUsers, allCommunities, allBillings, allPayments, allStats] = await Promise.all([
     supabase.from("profiles").select("id, email, full_name, global_role, created_at").order("created_at", { ascending: false }).returns<UserRow[]>(),
     supabase.from("communities").select("id, name, manager_id, created_at").order("name").returns<CommunityRow[]>(),
     supabase.from("manager_billing").select("*").returns<Billing[]>(),
     supabase.from("payments").select("*").order("period", { ascending: false }).returns<Payment[]>(),
     supabase.rpc("community_stats", { p_days: 30 }),
   ]);
+  // La demo pública no cuenta como negocio.
+  const users = allUsers.data?.filter((u) => !isDemoId(u.id));
+  const communities = allCommunities.data?.filter((c) => !isDemoId(c.manager_id));
+  const billings = allBillings.data?.filter((b) => !isDemoId(b.manager_id));
+  const payments = allPayments.data?.filter((p) => !isDemoId(p.manager_id));
+  const stats = (allStats.data as (StatRow & { manager_id: string | null })[] | null)?.filter((s) => !isDemoId(s.manager_id));
 
   const managers = (users ?? []).filter((u) => u.global_role === "property_manager");
   const statOf = new Map<string, StatRow>((stats ?? []).map((s: StatRow) => [s.community_id, s]));

@@ -23,6 +23,8 @@ export const AUTH_ERRORS: Record<string, string> = {
   confirm: "Escribe tu correo exactamente como aparece para confirmar.",
   owns: "Tienes comunidades a tu cargo. Pide que las reasignen antes de eliminar tu cuenta.",
   protected: "Esta cuenta no se puede eliminar desde la aplicación.",
+  demo: "La demo no está disponible ahora mismo. Inténtalo en unos minutos.",
+  demo_locked: "En la demo no se pueden cambiar los datos de la cuenta.",
   generic: "Ha ocurrido un error. Inténtalo de nuevo.",
 };
 

@@ -8,6 +8,7 @@ import { captchaToken } from "@/lib/captcha";
 import type { AuthState } from "@/lib/auth-messages";
 import { safePath, str } from "@/lib/utils";
 import { passwordProblem, rawField, validEmail, validName } from "@/lib/validation";
+import { DEMO_PASSWORD, DEMO_ROLES, isDemoRole, isDemoUser } from "@/lib/demo";
 
 /** Redirige a `path` con un parámetro de estado (?e=código de error o ?m=código de aviso). */
 function go(path: string, params: Record<string, string>): never {
@@ -37,6 +38,18 @@ export async function signIn(_prev: AuthState, form: FormData): Promise<AuthStat
     return { error: "credentials", values };
   }
   redirect(next);
+}
+
+/** Entra en la demo, o cambia de papel si ya se está dentro. */
+export async function enterDemo(form: FormData) {
+  const role = form.get("role");
+  if (!isDemoRole(role)) go("/login", { e: "demo" });
+  const { email, home } = DEMO_ROLES[role];
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password: DEMO_PASSWORD });
+  if (error) go("/login", { e: isRateLimit(error) ? "rate" : "demo" });
+  revalidatePath("/", "layout");
+  redirect(home);
 }
 
 export async function signUp(_prev: AuthState, form: FormData): Promise<AuthState> {
@@ -141,6 +154,7 @@ export async function changePassword(form: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user?.email) redirect("/login");
+  if (isDemoUser(user)) go("/settings", { e: "demo_locked" });
 
   // Se comprueba la contraseña actual antes de permitir el cambio.
   const { error: authError } = await supabase.auth.signInWithPassword({
@@ -196,6 +210,7 @@ export async function deleteAccount(form: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user?.email) redirect("/login");
+  if (isDemoUser(user)) go("/settings", { e: "demo_locked" });
   if (typed !== user.email.toLowerCase()) go("/settings", { e: "confirm" });
 
   const { error } = await supabase.rpc("delete_my_account");
