@@ -44,13 +44,19 @@ const ICONS: Record<string, typeof ShieldAlert> = {
   forum_reply_removed: MessageSquareOff,
 };
 
+interface Person {
+  id: string;
+  full_name: string | null;
+  email: string;
+}
+
 interface AuditRow {
   id: string;
   action: string;
   detail: string | null;
   created_at: string;
-  actor: { full_name: string | null; email: string } | null;
-  target: { full_name: string | null; email: string } | null;
+  actor: Person | null;
+  target: Person | null;
 }
 
 export default async function AuditPage({ params }: { params: Promise<{ id: string }> }) {
@@ -67,7 +73,7 @@ export default async function AuditPage({ params }: { params: Promise<{ id: stri
   const { data: rows } = await supabase
     .from("audit_log")
     .select(
-      "id, action, detail, created_at, actor:profiles!audit_log_actor_id_fkey(full_name, email), target:profiles!audit_log_target_user_id_fkey(full_name, email)",
+      "id, action, detail, created_at, actor:profiles!audit_log_actor_id_fkey(id, full_name, email), target:profiles!audit_log_target_user_id_fkey(id, full_name, email)",
     )
     .eq("community_id", id)
     .order("created_at", { ascending: false })
@@ -103,7 +109,7 @@ export default async function AuditPage({ params }: { params: Promise<{ id: stri
                   <p className="text-sm font-medium">{LABELS[r.action] ?? r.action}</p>
                   <p className="text-sm text-slate-500">
                     {who(r.actor)}
-                    {r.target && r.target !== r.actor ? ` → ${who(r.target)}` : ""}
+                    {r.target && r.target.id !== r.actor?.id ? ` → ${who(r.target)}` : ""}
                     {r.detail ? ` · ${r.detail}` : ""}
                   </p>
                   <p className="text-xs text-slate-400">{formatDateTime(r.created_at, community.timezone)}</p>
