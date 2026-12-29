@@ -1,6 +1,6 @@
 begin;
 \ir comun.psql
-select plan(9);
+select plan(11);
 
 -- Ana tiene de todo: reserva, mensaje, tema en el foro con respuesta de otro.
 select tests.login('ana');
@@ -30,6 +30,14 @@ delete from communities;
 reset role;
 select demo.restore();
 select is((select count(*)::int from communities where id::text like 'de300000%'), 3, 'Se borre lo que se borre, la demo se restaura');
+select is((select count(*)::int from (
+    select 1 from reservations r join communities c on c.id = r.community_id
+     where c.id::text like 'de300000%' and r.status = 'active' and r.ends_at > now()
+     group by r.user_id, c.id having count(*) > c.max_active_reservations) x), 0, 'Nadie en la demo pasa del límite de reservas activas');
+select set_config('request.jwt.claims', '{"sub":"de300000-0000-4000-8000-000000000002","role":"authenticated","app_metadata":{"demo":true}}', true);
+set local role authenticated;
+select lives_ok($$ select create_reservation('de300000-0000-4000-8000-0000000000b3', tests.at(12, '10:00')) $$, 'El presidente de la demo puede reservar');
+reset role;
 
 select * from finish();
 rollback;
