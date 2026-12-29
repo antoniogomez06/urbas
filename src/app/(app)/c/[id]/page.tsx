@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { Alert } from "@/components/Alert";
-import { CalendarPlus, Hourglass, MessagesSquare, Moon, ScrollText, Settings2 } from "lucide-react";
+import { CalendarPlus, Hourglass, MessagesSquare, Moon, ScrollText, Settings2, UserPlus } from "lucide-react";
 import { CourtCover } from "@/components/CourtCover";
 import { sportInfo } from "@/lib/sports";
 import { btn, btnDanger, btnSecondary, card, h2 } from "@/components/ui";
@@ -67,11 +67,14 @@ export default async function CommunityPage({
   if (court) {
     const dayStart = zonedToUtc(date, "00:00", tz);
     const dayEnd = zonedToUtc(addDays(date, 1), "00:00", tz);
-    const [{ data: reservations }, { data: blocks }, { data: waiting }] = await Promise.all([
+    const [{ data: busy }, { data: mine }, { data: blocks }, { data: waiting }] = await Promise.all([
+      // De las reservas de los demás solo se sabe la hora, no de quién son.
+      supabase.rpc("busy_slots", { p_court: court.id, p_from: dayStart.toISOString(), p_to: dayEnd.toISOString() }),
       supabase
         .from("reservations")
-        .select("id, user_id, starts_at, ends_at, guests")
+        .select("id, starts_at, ends_at, guests")
         .eq("court_id", court.id)
+        .eq("user_id", user.id)
         .eq("status", "active")
         .lt("starts_at", dayEnd.toISOString())
         .gt("ends_at", dayStart.toISOString()),
@@ -95,17 +98,18 @@ export default async function CommunityPage({
     for (let t = open; addMinutes(t, court.slot_minutes) <= close; t = addMinutes(t, court.slot_minutes)) {
       const start = zonedToUtc(date, t, tz);
       const end = new Date(start.getTime() + court.slot_minutes * 60_000);
-      const res = reservations?.find((r) => new Date(r.starts_at) < end && new Date(r.ends_at) > start);
-      const blocked = blocks?.some((b) => new Date(b.starts_at) < end && new Date(b.ends_at) > start);
+      const overlaps = (r: { starts_at: string; ends_at: string }) => new Date(r.starts_at) < end && new Date(r.ends_at) > start;
+      const own = mine?.find(overlaps);
       const slotEnd = addMinutes(t, court.slot_minutes);
       const isQuiet = quietRanges.some((q) => t < q.end && slotEnd > q.start);
       let state: Slot["state"] = "free";
       if (isQuiet) state = "quiet";
-      else if (blocked) state = "blocked";
-      else if (res) state = res.user_id === user.id ? "mine" : "taken";
+      else if (blocks?.some(overlaps)) state = "blocked";
+      else if (own) state = "mine";
+      else if (busy?.some(overlaps)) state = "taken";
       else if (start <= new Date()) state = "past";
       const wait = waiting?.find((w) => new Date(w.starts_at).getTime() === start.getTime());
-      slots.push({ time: t, start, state, resId: res?.id, waitId: wait?.id, guests: res?.guests });
+      slots.push({ time: t, start, state, resId: own?.id, waitId: wait?.id, guests: own?.guests });
     }
   }
 
@@ -197,16 +201,21 @@ export default async function CommunityPage({
                         <input type="hidden" name="path" value={path} />
                         <input type="hidden" name="court" value={court.id} />
                         <input type="hidden" name="start" value={s.start.toISOString()} />
-                        <input
-                          type="number"
-                          name="guests"
-                          min={0}
-                          max={8}
-                          defaultValue={0}
-                          aria-label="Invitados"
-                          title="Invitados"
-                          className="w-14 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
-                        />
+                        <label
+                          title="Invitados que llevas"
+                          className="flex items-center rounded-lg border border-slate-300 bg-white pl-2 text-slate-500 focus-within:ring-2 focus-within:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900"
+                        >
+                          <UserPlus size={14} aria-hidden="true" />
+                          <input
+                            type="number"
+                            name="guests"
+                            min={0}
+                            max={8}
+                            defaultValue={0}
+                            aria-label="Invitados que llevas"
+                            className="w-10 bg-transparent py-2 pl-1.5 text-sm text-slate-900 outline-none dark:text-slate-100"
+                          />
+                        </label>
                         <button className={btn}>Reservar</button>
                       </form>
                     )}
