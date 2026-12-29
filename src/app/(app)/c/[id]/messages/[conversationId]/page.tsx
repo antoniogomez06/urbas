@@ -43,8 +43,8 @@ export default async function ConversationPage({
   if (!conversation || conversation.community_id !== id) notFound();
   const other = conversation.user_a === user.id ? conversation.user_b : conversation.user_a;
 
-  const [{ data: otherMembership }, { data: messages }] = await Promise.all([
-    supabase.from("memberships").select("forum_nickname").eq("community_id", id).eq("user_id", other).maybeSingle(),
+  const [{ data: partners }, { data: messages }] = await Promise.all([
+    supabase.rpc("dm_partners", { p_community: id }),
     supabase
       .from("dm_messages")
       .select("id, sender_id, body, created_at")
@@ -52,7 +52,7 @@ export default async function ConversationPage({
       .order("created_at")
       .returns<Message[]>(),
   ]);
-  const nickname = otherMembership?.forum_nickname ?? "Vecino";
+  const nickname: string = (partners ?? []).find((p: { user_id: string }) => p.user_id === other)?.nickname ?? "Vecino";
 
   // Se marcan como leídos los mensajes del otro en cuanto se abre la conversación.
   await supabase.from("dm_messages").update({ read_at: new Date().toISOString() }).eq("conversation_id", conversationId).is("read_at", null).neq("sender_id", user.id);

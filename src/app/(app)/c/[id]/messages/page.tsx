@@ -23,18 +23,16 @@ export default async function MessagesInboxPage({ params }: { params: Promise<{ 
     .eq("community_id", id)
     .order("last_message_at", { ascending: false });
 
-  const otherIds = (conversations ?? []).map((c) => (c.user_a === user.id ? c.user_b : c.user_a));
   const convIds = (conversations ?? []).map((c) => c.id);
 
-  const [{ data: nicks }, { data: unread }] = await Promise.all([
-    otherIds.length
-      ? supabase.from("memberships").select("user_id, forum_nickname").eq("community_id", id).in("user_id", otherIds)
-      : Promise.resolve({ data: [] as { user_id: string; forum_nickname: string | null }[] }),
+  const [{ data: partners }, { data: unread }] = await Promise.all([
+    supabase.rpc("dm_partners", { p_community: id }),
     convIds.length
       ? supabase.from("dm_messages").select("conversation_id").is("read_at", null).neq("sender_id", user.id).in("conversation_id", convIds)
       : Promise.resolve({ data: [] as { conversation_id: string }[] }),
   ]);
-  const nickOf = (uid: string) => nicks?.find((n) => n.user_id === uid)?.forum_nickname ?? "Vecino";
+  const nicknames = new Map<string, string | null>((partners ?? []).map((p: { user_id: string; nickname: string | null }) => [p.user_id, p.nickname]));
+  const nickOf = (uid: string) => nicknames.get(uid) ?? "Vecino";
   const unreadIds = new Set((unread ?? []).map((u) => u.conversation_id));
 
   return (
@@ -45,7 +43,7 @@ export default async function MessagesInboxPage({ params }: { params: Promise<{ 
         </Link>
         <h1 className="mt-1 text-2xl font-bold tracking-tight">Mensajes</h1>
         <p className="text-sm text-slate-500">
-          Conversaciones privadas: solo tú y la otra persona las véis, ni siquiera quien gestiona la comunidad.
+          Conversaciones privadas: solo tú y la otra persona las veis, ni siquiera quien gestiona la comunidad.
         </p>
       </div>
 
